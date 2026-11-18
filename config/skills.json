@@ -103,6 +103,12 @@
       "scope": "tech-leads-club"
     },
     {
+      "name": "the-jury",
+      "source": "tech-leads-club",
+      "scope": "local-only",
+      "installScope": "local"
+    },
+    {
       "name": "tlc-discover",
       "source": "tech-leads-club",
       "scope": "tech-leads-club"
