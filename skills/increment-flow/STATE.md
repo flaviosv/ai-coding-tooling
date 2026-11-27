@@ -246,3 +246,10 @@
 - **Trade-off**: One more line in `AGENTS.md` to keep true; a research started before 2.0.0 gets it written at its next increment's open, from the branch checked out then.
 - **Date**: 2026-11-27
 - **Status**: active
+
+### AD-036
+- **Decision**: An extension is only a possibility the skill declares: when one appears among the skills available in the session (its `description` says increment-flow extension), it is loaded with the Skill tool, in full, as soon as increment-flow is used, even for a question about the flow; reading parts of its file instead is not loading it. Refines the discovery rule of AD-033.
+- **Reason**: In a real session the agent found the extension in the skill list but only read its `research-start` section with `awk`, because 2.0.0 said "find … before the first event" and "load it" without saying how; the user wants the skill to assume nothing and simply load what the session offers.
+- **Trade-off**: The extension's full text enters context on every increment-flow use in a repo that has one, even for a quick question.
+- **Date**: 2026-11-27
+- **Status**: active

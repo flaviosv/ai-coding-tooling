@@ -4,7 +4,7 @@ description: Gerencia pesquisas e funcionalidades em incrementos numerados sob d
 license: CC-BY-4.0
 metadata:
   author: flaviostudart@gmail.com
-  version: 2.0.0
+  version: 2.0.1
 ---
 
 # Increment Flow
@@ -18,7 +18,7 @@ Keeps a heavy piece of work small: one research folder, a `pending.md` that trac
 3. **Read the active `pending.md` before editing it.** Edit it in place and keep everything you do not change byte-identical. If it has no increments table, create it before anything else (see The increments table). If its items table holds `Done` or `Rejected` items, move them to the Done table right then, creating the table when missing (see Move to the Done table).
 4. **Read `progress.md` and the research's `design.md` when resuming or entering an increment you did not start**, to learn what was decided and done so far. A research that has no `progress.md` yet is not an error: see Log progress. A research started before 2.0.0 has its initial research in `001-*/` instead of a `design.md`: read that.
 5. **Validate after every edit to `pending.md` or `progress.md`:** `python3 <this skill>/scripts/pending.py check <pending.md>`, which checks both files. Fix every reported line before replying. Use `pending.py next <pending.md>` for the next item number and the next increment number; never count by eye.
-6. **Find the extension, if one is installed** (see Extensions), before the first event of the conversation.
+6. **An extension may exist** (see Extensions): if one is among the skills available in the session, load it with the Skill tool.
 
 ## Layout
 
@@ -260,7 +260,7 @@ Nothing an increment produces is pushed to the research branch. The **research b
 
 An **extension** is a skill that connects this flow to the tools of one environment: a board that tracks the work, a wiki that holds the design, a branch-naming rule. This skill never names one and works the same without it: with no extension, everything lives in the research's `.md` files.
 
-**Finding it.** A skill is an extension when its `description` says it is an increment-flow extension. Before the first event of a conversation, look at the skills available in the session. Exactly one extension: load it and keep it for the conversation. Two or more: stop and ask which applies. None: skip every event silently; never ask about tracking.
+**Finding it.** An extension may or may not exist; never assume one. A skill is an extension when its `description` in the skills available in the session says it is an increment-flow extension. Exactly one: load it with the Skill tool, in full, as soon as this skill is used, even to answer a question about the flow, and never read parts of its file instead. Two or more: stop and ask which applies. None: skip every event silently; never ask about tracking.
 
 **Events.** At each event, follow the extension's section with the event's name, then continue the procedure. A section the extension does not have is a no-op.
 
