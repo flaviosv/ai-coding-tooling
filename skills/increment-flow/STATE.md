@@ -217,4 +217,11 @@
 - **Reason**: User's request: the worktree must be created within the project's `.worktree` folder.
 - **Trade-off**: Takes `.worktree` (singular) literally. The exclude lives in the shared git dir, not in a tracked `.gitignore`, so it is per-clone and invisible to teammates; tools that scan the repo (search, test runners, linters) can now descend into `.worktree/` unless they honor git ignores. The sibling-path permission-prompt issue noted in AD-026 goes away.
 - **Date**: 2026-11-12
+- **Status**: superseded by AD-032
+
+### AD-032
+- **Decision**: The increment worktree path is `<repo-root>/.worktrees/<name>` (plural), where `<name>` is the branch without its type prefix (`feature/`, `feat/`, …) and with the remaining `/` as `-`; the ignore check uses `.worktrees`. Supersedes the folder name in AD-031; the rest of AD-031 stands.
+- **Reason**: User's correction: worktrees live in `.worktrees`, the folder the repositories already use, and the folder name drops the branch type prefix (`feature-…`); the singular `.worktree` from AD-031 was a literal reading.
+- **Trade-off**: Worktrees created under `.worktree/` before this change stay there until moved with `git worktree move`.
+- **Date**: 2026-11-16
 - **Status**: active
