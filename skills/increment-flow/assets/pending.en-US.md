@@ -18,11 +18,11 @@ Item columns. Each cell holds only what its column says:
 | Status | When to use |
 |---|---|
 | Open | registered, no work started |
-| Researching | discovery (`tlc-discover`) in progress, no verdict yet |
-| Researched | discovery finished with a verdict; the plan is missing |
-| Planning | plan (`tlc-plan`) in progress |
+| Researching | discovery or design in progress, no verdict yet |
+| Researched | discovery or design finished with a verdict; the plan is missing |
+| Planning | plan in progress |
 | Planned | plan finished; implementation is missing |
-| Implementing | implementation (`tlc-implement`) in progress |
+| Implementing | implementation in progress |
 | Done | delivered and proven, and its row moved to the Done table |
 | Declined | decided not to do |
 | Rejected | out of the current scope, left for another time; its row moved to the Done table |
@@ -39,19 +39,18 @@ Increment status:
 
 | Increment Number | Title | Status |
 |---|---|---|
-| 001 | Initial research: {{TOPIC}} | Open |
 
 ## Items
 
 | # | Item | Status | Depends on | Increment | Details |
 |---|---|---|---|---|---|
-| 1 | Initial research: {{TOPIC}} | Open | — | 001 | {{SUMMARY}} |
+| 1 | Research design: {{TOPIC}} | Open | — | — | {{SUMMARY}} |
 
 ## Done Items
 
 | # | Item | Status | Depends on | Increment | Details |
 |---|---|---|---|---|---|
 
-## 1 — Initial research: {{TOPIC}}
+## 1 — Research design: {{TOPIC}}
 
 Registered on {{DATE}}. {{QUESTION}}

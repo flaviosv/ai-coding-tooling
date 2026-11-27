@@ -7,5 +7,3 @@ O que foi feito nesta pesquisa, incremento por incremento. Um resumo, não uma t
 - Texto: até 200 caracteres; aponte o arquivo ou o item (`item 4`) em vez de repetir.
 
 {{ORIGIN}}
-
-## Incremento {{INCREMENT}} — {{SLUG}}

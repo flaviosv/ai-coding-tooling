@@ -50,7 +50,7 @@ ai-coding-tooling/
 │   ├── build-feature/
 │   ├── code-review/             # review → optional checkpoint → fix (see its WORKFLOW.md); scripts/ + scripts/tests/, assets/review-page.template.html
 │   ├── disk-evaluate/           # scripts/k3d_stale_images.sh
-│   ├── increment-flow/          # research as numbered increments; scripts/pending.py, assets/ (en-US + pt-BR templates)
+│   ├── increment-flow/          # research as numbered increments; scripts/pending.py + host.py, assets/ (en-US + pt-BR templates)
 │   ├── not-your-babysitter/
 │   ├── session-evaluate/
 │   ├── subagent-dispatch/

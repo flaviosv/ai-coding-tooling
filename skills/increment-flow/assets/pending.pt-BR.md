@@ -18,11 +18,11 @@ As colunas dos itens. Cada célula guarda só o que a coluna diz:
 | Estado | Quando usar |
 |---|---|
 | Aberto | registrado, nenhum trabalho começou |
-| Em Pesquisa | discovery (`tlc-discover`) em andamento, ainda sem veredito |
-| Pesquisado | discovery concluída com veredito; falta o plan |
-| Em Planejamento | plan (`tlc-plan`) em andamento |
+| Em Pesquisa | discovery ou design em andamento, ainda sem veredito |
+| Pesquisado | discovery ou design concluído com veredito; falta o plan |
+| Em Planejamento | plan em andamento |
 | Planejado | plan concluído; falta implementar |
-| Desenvolvimento | implement (`tlc-implement`) em andamento |
+| Desenvolvimento | implementação em andamento |
 | Feito | entregue e provado, com a linha movida para a tabela de feitos |
 | Recusado | decidido não fazer |
 | Rejeitado | fora do escopo atual, fica para outro momento; a linha vai para a tabela de feitos |
@@ -39,19 +39,18 @@ Estado do incremento:
 
 | Número do Incremento | Título | Estado |
 |---|---|---|
-| 001 | Pesquisa inicial: {{TOPIC}} | Aberto |
 
 ## Itens
 
 | # | Item | Estado | Depende de | Incremento | Detalhe |
 |---|---|---|---|---|---|
-| 1 | Pesquisa inicial: {{TOPIC}} | Aberto | — | 001 | {{SUMMARY}} |
+| 1 | Design da pesquisa: {{TOPIC}} | Aberto | — | — | {{SUMMARY}} |
 
 ## Itens Feitos
 
 | # | Item | Estado | Depende de | Incremento | Detalhe |
 |---|---|---|---|---|---|
 
-## 1 — Pesquisa inicial: {{TOPIC}}
+## 1 — Design da pesquisa: {{TOPIC}}
 
 Registrado em {{DATE}}. {{QUESTION}}

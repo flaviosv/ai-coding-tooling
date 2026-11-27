@@ -31,10 +31,6 @@ graph LR
 
     grill-me -->|invokes| grilling
 
-    increment-flow -.->|hands off to| tlc-discover
-    increment-flow -.->|hands off to| tlc-plan
-    increment-flow -.->|hands off to| tlc-implement
-
     tech-reference-add -.->|writes into| code-review
     tech-reference-add -.->|writes into| tlc-spec-driven
     tech-reference-add -.->|writes into| build-feature
@@ -57,7 +53,7 @@ Alphabetical by skill name. "Depends on" and "Depended on by" list only edges ve
 | **grill-me** | matt-pocock | `grilling` (invokes)** | — |
 | **grilling** | matt-pocock | — | `build-feature` (invokes), `grill-me` (invokes)** |
 | **harness-eval** | tech-leads-club | — | — |
-| **increment-flow** | local | `tlc-discover`*** (hands off to), `tlc-plan`*** (hands off to), `tlc-implement`*** (hands off to) — their start and completion move an item's status; it never invokes them or describes how they work | — |
+| **increment-flow** | local | — (names no other skill; loads whatever installed skill declares itself an increment-flow extension, at its lifecycle events) | — |
 | **jira-assistant** | tech-leads-club | — | — |
 | **mermaid-studio** | tech-leads-club (extended) | — | — |
 | **not-your-babysitter** | local | — | `build-feature` (adopts as mode) |
@@ -74,7 +70,6 @@ Alphabetical by skill name. "Depends on" and "Depended on by" list only edges ve
 
 \** `grill-me` → `grilling` is documented in `README.md`'s skills table ("delegates to `grilling`"); both are installed globally by the `matt-pocock` source and have no local overlay in this repo, so it isn't grep-verifiable here.
 
-\*** `tlc-discover`, `tlc-plan` and `tlc-implement` are not in `config/skills.json`: they are installed per project (e.g. a repository's `.claude/skills/`), so the edge isn't grep-verifiable here.
 
 ## Notes
 

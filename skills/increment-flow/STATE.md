@@ -42,7 +42,7 @@
 - **Reason**: User's rule: how those skills behave is theirs to define. The earlier artifact-path mapping (`research.md`, `tasks.md`, `checks.md`) is gone; an increment folder holds whatever the increment produces.
 - **Trade-off**: Statuses and the initial research are described by phase, not by file, so `pending.py` can't check that a phase's document exists.
 - **Date**: 2026-10-14
-- **Status**: active
+- **Status**: superseded by AD-034
 
 ### AD-007
 - **Decision**: An existing `pending.md` fixes the research's language; a new research is en-US unless signals say pt-BR (instruction files in force, repository docs, other research folders, the user's language). Dates are `YYYY-MM-DD` in both languages.
@@ -112,21 +112,21 @@
 - **Reason**: User's call: ADO traceability without forcing it on GitHub repos or on increments that have no User Story. A script keeps the create/relate/state sequence out of model judgment; `none` in `wit.md` is the "asked" marker, so absence means not asked.
 - **Trade-off**: `wit.md` is English-only and unchecked by `pending.py check`. State names are fixed to New/Active/Resolved, which is the user's process, not every ADO process (a rejected state is reported, not substituted). `wit.py` was tested against a fake `az`, not a live organization; the JSON shape it reads (`fields`, `_links.html.href`) is unverified against a real tenant.
 - **Date**: 2026-10-29
-- **Status**: active
+- **Status**: superseded by AD-033
 
 ### AD-017
 - **Decision**: Text written to Azure DevOps (titles and descriptions of Features, User Stories, Tasks) describes only the card, in pt-BR: no `IC`, increment numbers or slugs, item numbers, research names, `.md` files or paths. The Task title is the work's own title (no `IC NNN —` prefix). `wit.py` refuses text matching `IC <n>`, `increment(o) NNN`, a `.md` file or `docs/research`.
 - **Reason**: User's rule: ADO must not know the increment strategy; anyone reads a card and understands it without leaving ADO.
 - **Trade-off**: The guard is a regex over obvious markers; subtler leaks (a slug, an item number written as prose) are left to the SKILL.md rule. The card has no pointer back to its increment; the link lives only in `wit.md`.
 - **Date**: 2026-10-29
-- **Status**: active
+- **Status**: superseded by AD-033
 
 ### AD-018
 - **Decision**: Every Task `wit.py create` makes gets Activity `30 - Desenvolvimento` and Original Estimate `8`, hardcoded in `wit.py`. Features and User Stories get no such fields.
 - **Reason**: User's defaults for the Tasks.
 - **Trade-off**: Not configurable per call. Activity must match the process's picklist exactly; if ADO rejects it, `az`'s error is reported and no Task is created. Remaining Work is left unset.
 - **Date**: 2026-10-29
-- **Status**: active
+- **Status**: superseded by AD-033
 
 ### AD-019
 - **Decision**: Descriptions of the ADO cards (Feature, User Story, Task) are complete, not summaries: goal and why, context, scope in and out, how, and acceptance criteria, for a reader with no other context. This replaces the earlier "2–5 sentences" limit.
@@ -140,28 +140,28 @@
 - **Reason**: User's rule: the description must explain what is going to be done, why, the goals and the validation method.
 - **Trade-off**: The labels are fixed pt-BR strings and apply to Features and User Stories too; the script checks the labels exist, not that their content is good.
 - **Date**: 2026-10-29
-- **Status**: active
+- **Status**: superseded by AD-033
 
 ### AD-021
 - **Decision**: Ao concluir um incremento, sincronizar a Task para `Closed`; o fluxo passa a `New` / `Active` / `Closed`. Substitui apenas o mapeamento de conclusão e a reserva de `Closed` da AD-016.
 - **Reason**: O ADO rejeitou `Resolved` para Task no SYS-COE; o processo oferece `Closed` na categoria Completed, e o usuário instruiu: "Update the skill then to use Closed".
 - **Trade-off**: Se outro processo rejeitar o estado, relatar e perguntar; não escolher outro automaticamente.
 - **Date**: 2026-10-29
-- **Status**: active
+- **Status**: superseded by AD-033
 
 ### AD-022
 - **Decision**: Em repositórios ADO, criar a Task na abertura do incremento, com título e descrição opcional; reutilizar a User Story conhecida, ou criar sem pai quando ela não estiver definida. Completar a descrição da mesma Task após o primeiro design ou plano, o que vier antes, e confirmar por leitura posterior. Substitui a pergunta obrigatória de vínculo da AD-016 e abre uma exceção temporária à descrição completa da AD-020 para a Task inicial.
 - **Reason**: Pedido do usuário: a Task deve existir quando o IC é aberto; título basta no início e a descrição pode vir após design ou plano.
 - **Trade-off**: O valor de Activity foi corrigido para `30-Desenvolvimento`, confirmado na Task #186428 após o ADO rejeitar a versão com espaços. A Task pode permanecer brevemente sem descrição ou pai; a conclusão do primeiro documento exige completar a descrição, e falha de acesso deve ser registrada sem inventar criação.
 - **Date**: 2026-10-29
-- **Status**: active
+- **Status**: superseded by AD-033
 
 ### AD-023
 - **Decision**: When something changes what the increment's ADO Task says (scope, reason or justification, goals, validation method, approach, or what the title promises), the Task is updated in the same turn the change is recorded: the whole description is rewritten in the four labelled parts (never an appended diff) via `wit.py update`, with optional `--title`. Status moves, progress notes and commits do not trigger it; no `wit.md` or `none` skips silently.
 - **Reason**: User's rule: scope, reason, justification, validation method and any other changes must reach the Task in ADO, if there is one.
 - **Trade-off**: Detecting "changes what the card says" is model judgment; `wit.py` verifies the read-back, not that an update happened. A rewrite replaces any edit made by hand in ADO.
 - **Date**: 2026-10-29
-- **Status**: active
+- **Status**: superseded by AD-033
 
 ### AD-024
 - **Decision**: Work inside an increment, done by any skill, method or none, pursues the increment's goal with minimal interruption. The agent stops to ask only for a contradiction, an ambiguity that changes the result and is costly to reverse, an architecture approach, a materially better strategy, or a similar decision that is the user's (scope change, reopening a closed decision, irreversible or outward-facing action, something only the user can supply). Confirmations, progress reports, equivalent options and habitual method pauses are not reasons to stop; a gate the user explicitly turned on stays. Stated in SKILL.md (Work an increment) and in both `AGENTS.md` templates; the skill names no other skill in the rule.
@@ -224,4 +224,25 @@
 - **Reason**: User's correction: worktrees live in `.worktrees`, the folder the repositories already use, and the folder name drops the branch type prefix (`feature-…`); the singular `.worktree` from AD-031 was a literal reading.
 - **Trade-off**: Worktrees created under `.worktree/` before this change stay there until moved with `git worktree move`.
 - **Date**: 2026-11-16
+- **Status**: active
+
+### AD-033
+- **Decision**: Azure DevOps work-item tracking leaves the skill: `wit.py`, `test_wit.py`, `wit.md`, the card text rules, Feature creation and the Task-per-increment sync are removed. In their place, an **Extensions** section defines lifecycle events (`research-start`, `design-updated`, `design-approved`, `ic-open`, `plan-updated`, `plan-approved`, `pr-opened`, `ic-close`); a skill whose `description` declares it an increment-flow extension is loaded and its section for each event is followed. No extension: everything stays in the `.md` files, with no question. Opening the PR by host stays, with the host detection moved to `scripts/host.py`. Supersedes AD-016, AD-017, AD-018, AD-020, AD-021, AD-022 and AD-023.
+- **Reason**: User's request: increment-flow becomes an agnostic umbrella, and each environment's tracking (SysManager's ADO board and Outline wiki first) lives in a separate, local extension skill, so another project can plug in a different flow.
+- **Trade-off**: Repositories on Azure DevOps that relied on the Task per increment lose it unless they install an extension. Discovery by description is a convention, not a registry: two installed extensions force a question, and a misworded description is silently not found. Existing `wit.md` files are left as they are, no longer read.
+- **Date**: 2026-11-27
+- **Status**: active
+
+### AD-034
+- **Decision**: A research has one `design.md` at its root, approved by the user before any increment opens; a new research gets no `001-initial-research/` folder, and its first increment `001` already delivers. Each increment ideally has a `plan.md` in its folder, and may have its own `design.md`. The names and places are fixed whatever method writes them, and the first line carries `Status: Draft` / `Status: Approved on YYYY-MM-DD` (pt-BR `Estado: Rascunho` / `Estado: Aprovado em YYYY-MM-DD`), turned approved only by the user's explicit approval. The skill and templates no longer name `tlc-discover`, `tlc-plan` or `tlc-implement`; item statuses move on discovery, design, plan and implementation events from any method. Supersedes AD-006. Researches started before 2.0.0 keep `001-*/` as their initial research.
+- **Reason**: User's request: work at a high-level research design the user can validate, with increments carrying its deliverables, and keep the flow independent of any one planning skill.
+- **Trade-off**: `pending.py` is unchanged: it does not check that `design.md` exists or is approved, nor that an increment has a `plan.md`; those rules live in the prose. Methods that write elsewhere (`.design/`, `.specs/`) need their output moved by hand.
+- **Date**: 2026-11-27
+- **Status**: active
+
+### AD-035
+- **Decision**: The research branch is recorded in the research's `AGENTS.md` (`Branch:`), set at start from the extension or the branch checked out; the PR target is read from it and never derived from the increment branch name. The increment branch is the name the extension supplies at `ic-open`, else `<research-branch>_ic<NNN>`. Refines AD-025.
+- **Reason**: An extension may impose its own branch names (SysManager: `feat/<feature id>-<research>` and `feat/<user story id>-<slug>_feat-<feature id>`), which break deriving the research branch by stripping `_ic<NNN>`.
+- **Trade-off**: One more line in `AGENTS.md` to keep true; a research started before 2.0.0 gets it written at its next increment's open, from the branch checked out then.
+- **Date**: 2026-11-27
 - **Status**: active

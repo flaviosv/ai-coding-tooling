@@ -7,5 +7,3 @@ What has been done in this research, increment by increment. A summary, not a tr
 - Text: up to 200 characters; point to the file or the item (`item 4`) instead of repeating it.
 
 {{ORIGIN}}
-
-## Increment {{INCREMENT}} — {{SLUG}}
