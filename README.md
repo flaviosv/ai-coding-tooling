@@ -162,6 +162,7 @@ Installed globally by `fs-harness setup`. Treated as read-only — do not edit t
 | **skill-architect** | Expert guide for designing and building high-quality skills from scratch through structured conversation. Covers standalone skills and MCP-enhanced workflows. |
 | **subagent-creator** | Guide for creating AI subagents with isolated context for complex multi-step workflows. |
 | **technical-design-doc-creator** | Creates comprehensive Technical Design Documents (TDD) following industry standards. |
+| **the-judge** | Evidence-first PR judge: runs the repo's own checks, reviews correctness, security, structure, and AI slop, and posts one consolidated GitHub review with inline comments and a verdict via `gh`. |
 | **the-jury** | Convenes a panel of 3 to 5 subagent jurors that form blind opinions, deliberate anonymously, and return one committed verdict with confidence, preserved dissent, and a next action. |
 | **tlc-discover** | Interviews an unshaped idea into a verdict and a design document (decisions, flows, schema, contracts) that anyone can plan from. |
 | **tlc-spec-driven** ⭐ | Spec-driven planning (Specify → Design → Tasks → Execute) with complexity auto-sizing, atomic tasks, requirement traceability, and persistent memory. **Extended in this project** (`extended/tlc-spec-driven/`): augments `coding-principles` with software-design/observability/stack-style references and routes security to `security-best-practices`. |
