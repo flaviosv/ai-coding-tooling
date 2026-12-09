@@ -1,21 +1,6 @@
 {
   "skills": [
     {
-      "name": "architecture-evaluate",
-      "source": "local",
-      "scope": "built"
-    },
-    {
-      "name": "build-feature",
-      "source": "local",
-      "scope": "built"
-    },
-    {
-      "name": "code-review",
-      "source": "local",
-      "scope": "built"
-    },
-    {
       "name": "codenavi",
       "source": "tech-leads-club",
       "scope": "tech-leads-club"
@@ -62,19 +47,9 @@
       "extended": true
     },
     {
-      "name": "not-your-babysitter",
-      "source": "local",
-      "scope": "built"
-    },
-    {
       "name": "security-best-practices",
       "source": "tech-leads-club",
       "scope": "tech-leads-club"
-    },
-    {
-      "name": "session-evaluate",
-      "source": "local",
-      "scope": "built"
     },
     {
       "name": "skill-architect",
@@ -86,16 +61,6 @@
       "name": "subagent-creator",
       "source": "tech-leads-club",
       "scope": "tech-leads-club"
-    },
-    {
-      "name": "subagent-dispatch",
-      "source": "local",
-      "scope": "built"
-    },
-    {
-      "name": "tech-reference-add",
-      "source": "local",
-      "scope": "built"
     },
     {
       "name": "technical-design-doc-creator",
@@ -116,12 +81,6 @@
       "name": "tlc-discover",
       "source": "tech-leads-club",
       "scope": "tech-leads-club"
-    },
-    {
-      "name": "tlc-spec-driven",
-      "source": "tech-leads-club",
-      "scope": "tech-leads-club",
-      "extended": true
     },
     {
       "name": "tlc-spec-lean",

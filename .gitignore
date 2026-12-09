@@ -1,8 +1,5 @@
 *
 
-# .session-evaluate/ (session-evaluate skill's local run memory) is intentionally
-# excluded by the catch-all above — left out of the allow-list on purpose, not an oversight.
-
 !.gitignore
 # .claude/ holds Claude Code's own project-scoped runtime state (settings.local.json,
 # session/scheduler lock files, etc.) alongside this repo's tracked skill-install

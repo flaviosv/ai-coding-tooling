@@ -50,7 +50,7 @@ mutating command with `--dry-run` first.
   re-run `override <skill>` after `update <skill>` to re-attach the overlay to the new version.
 - An overlay's `references/` folder installs as `references.extended/` when the parent skill already
   ships `references/` (otherwise as `references/`). The overlay's `SKILL.md` must state its own
-  rule for loading it (see `extended/tlc-spec-driven/SKILL.md`).
+  rule for loading it.
 - Editing hooks: change `config/hooks.json` first, then run `fs-harness hooks` — never hand-edit
   the installed settings file's `hooks` directly.
 - Editing the status line: change `scripts/bin/misc/statusline.sh` first, then

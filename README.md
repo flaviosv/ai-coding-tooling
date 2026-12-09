@@ -109,21 +109,10 @@ Maintained here and installed globally via `fs-harness setup` / `fs-harness add`
 
 | Skill | Description |
 |---|---|
-| **architecture-evaluate** | Creates and incrementally syncs the project context docs in `docs/codebase/` (PROJECT, STACK, STRUCTURE, ARCHITECTURE, CONVENTIONS, INTEGRATIONS, TESTING, CONCERNS, PIPELINE) that agents load at session start. Full mode maps the whole codebase; Incremental mode syncs only what changed (and root files like this README); Package mode documents a single module. |
-| **build-feature** | Delivers a brand-new feature end-to-end: creates a worktree, branch, and draft PR, optionally grills you on scope, runs `tlc-spec-driven`'s Specify → Design → Tasks → Execute cycle, runs `code-review`, syncs architecture docs, and confirms the PR merges before marking it ready. Resumable from any interrupted step via `progress.md`. |
-| **code-review** | Reviews code and tests (or either alone, via `scope`) and fixes what the review finds, as one run — architecture, code quality, performance, regression, security, and requirements; test coverage, gaps, isolation, clarity, and maintainability. Works on local changes, commits, or a GitHub or Azure DevOps PR, where it posts the review, optionally pauses for your edits (`human_review` — on Azure DevOps, on a private page before anything is posted), then fixes, pushes, and replies to and resolves every thread through verifying scripts. Also fixes existing review comments, and batch-sweeps PRs awaiting your review or where you requested changes. |
 | **disk-evaluate** | Reports reclaimable disk space on this Mac (Docker/local Kubernetes, Homebrew, dev and system caches, `node_modules`, user temp-directory leaks, agent worktrees, large files) with the exact command to free each one. Read-only — never deletes anything — and only runs when invoked explicitly via `/disk-evaluate`. |
 | **increment-flow** | Runs a heavy feature or research as small numbered increments under `docs/research/<topic>/`: starts the research (`pending.md`, `progress.md`, `AGENTS.md` with the research branch) around one user-approved `design.md` at its root, then opens each increment in order, each ideally carrying a `plan.md` for one deliverable of the design (fixed names and places, a `Status:` first line, approved only by the user, whatever method writes them). Manages `pending.md` — an increments table (`Open`, `In Progress`, `Done`) above an items table with strict cells, a Done table for finished items and any number of user-named side tables (e.g. "Future Features") for items kept outside the research's scope, validated by its bundled `pending.py` — and keeps `progress.md`, a short per-increment summary of decisions, completed tasks, changes, customizations and additions that an agent can read to resume. Each increment works on its own branch inside an exclusive git worktree, closes with an unassigned PR to the research branch (GitHub or Azure DevOps, host detected by `host.py`), never a direct push to it, and removes the worktree as its last step. Fires lifecycle events (`research-start`, `design-updated`, `design-approved`, `ic-open`, `plan-updated`, `plan-approved`, `pr-opened`, `ic-close`) to an installed extension skill that connects the flow to an environment's board or wiki; with none, everything stays in `.md`. en-US and pt-BR templates; an existing research keeps its language. |
-| **not-your-babysitter** | Autonomous senior-operator mode: resolves tasks end to end, verifies every claim against real evidence, and interrupts only for destructive actions, evidence dead-ends, or outcome-changing ambiguity. |
-| **session-evaluate** | Analyzes a completed agent session transcript for token waste, slow turns, missed parallelism, subagent misuse, self-corrected mistakes, and oversized test runs — whole session or scoped to named skills — then applies the approved fixes to the responsible skill or context file. |
-| **subagent-dispatch** | Reference for dispatching and waiting on subagents via the `Agent` tool: model aliases, the concurrency cap, `subagent_type` (never `fork`), the dispatch-prompt contract, and the no-polling wait protocol. |
-| **tech-reference-add** ⭐ | Adds technology-specific reference files across all skills and extends qualifying global skills. Run this when adding a new framework or language to a project's stack. |
 
 > Skill installation/update is handled by the `fs-harness` command (`scripts/bin/fs-harness.mjs`), not by a skill. See [Managing skills](#managing-skills).
-
-> ⭐ **Highlighted skills:**
->
-> - **`tech-reference-add`** — The recommended way to extend the tooling for a new technology. It propagates tech-specific reference files into all relevant skills (code review, coding guidelines, tests, etc.) in one step.
 
 ### Personal Skills (`personal/`)
 
@@ -138,14 +127,6 @@ personal/
 `fs-harness setup` auto-discovers and installs everything in `personal/` via symlink. These skills are never listed in `config/skills.json` and are discovered dynamically at setup time.
 
 The `personal/` directory is gitignored — nothing inside it is tracked or committed.
-
-## Recommended MCP Servers
-
-| MCP Server | Purpose | Used by |
-|---|---|---|
-| **[Context7](https://context7.com)** | Fetches up-to-date documentation and code examples for any library. Provides authoritative raw material when generating technology-specific reference files. | `tech-reference-add` (Step 7) |
-
-Context7 is optional but strongly recommended. When available, `tech-reference-add` queries it for official documentation to ground reference files in current best practices rather than relying solely on LLM training data. If unavailable, the skill falls back to the agent's own knowledge.
 
 ### Source: [Tech Leads Club](https://techlead.club)
 
@@ -165,7 +146,6 @@ Installed globally by `fs-harness setup`. Treated as read-only — do not edit t
 | **the-judge** | Evidence-first PR judge: runs the repo's own checks, reviews correctness, security, structure, and AI slop, and posts one consolidated GitHub review with inline comments and a verdict via `gh`. |
 | **the-jury** | Convenes a panel of 3 to 5 subagent jurors that form blind opinions, deliberate anonymously, and return one committed verdict with confidence, preserved dissent, and a next action. |
 | **tlc-discover** | Interviews an unshaped idea into a verdict and a design document (decisions, flows, schema, contracts) that anyone can plan from. |
-| **tlc-spec-driven** ⭐ | Spec-driven planning (Specify → Design → Tasks → Execute) with complexity auto-sizing, atomic tasks, requirement traceability, and persistent memory. **Extended in this project** (`extended/tlc-spec-driven/`): augments `coding-principles` with software-design/observability/stack-style references and routes security to `security-best-practices`. |
 | **tlc-spec-lean** | Spec-driven feature work that freezes obligations instead of the plan: one human-reviewed plan with EARS criteria, then proof-backed checks, then build, then an independent Verifier. |
 
 ### Source: [Matt Pocock](https://github.com/mattpocock/skills)
