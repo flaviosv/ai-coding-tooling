@@ -35,8 +35,8 @@ Alphabetical by skill name. "Depends on" and "Depended on by" list only edges ve
 | **harness-eval** | tech-leads-club | — | — |
 | **increment-flow** | local | — (names no other skill; loads whatever installed skill declares itself an increment-flow extension, at its lifecycle events) | — |
 | **jira-assistant** | tech-leads-club | — | — |
-| **mermaid-studio** | tech-leads-club (extended) | — | — |
-| **skill-architect** | tech-leads-club (extended) | — | — |
+| **mermaid-studio** | tech-leads-club | — | — |
+| **skill-architect** | tech-leads-club | — | — |
 | **subagent-creator** | tech-leads-club | — | — |
 | **technical-design-doc-creator** | tech-leads-club | — | — |
 | **the-judge** | tech-leads-club | — | — |

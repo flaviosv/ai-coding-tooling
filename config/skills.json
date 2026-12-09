@@ -43,8 +43,7 @@
     {
       "name": "mermaid-studio",
       "source": "tech-leads-club",
-      "scope": "tech-leads-club",
-      "extended": true
+      "scope": "tech-leads-club"
     },
     {
       "name": "security-best-practices",
@@ -54,8 +53,7 @@
     {
       "name": "skill-architect",
       "source": "tech-leads-club",
-      "scope": "tech-leads-club",
-      "extended": true
+      "scope": "tech-leads-club"
     },
     {
       "name": "subagent-creator",
