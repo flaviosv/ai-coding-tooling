@@ -31,6 +31,9 @@ const NPX_AGENT_ID = 'claude-code';
 
 const SKILL_NAME_RE = /^[a-z0-9][a-z0-9-]*$/;
 
+const VENDORS_PATH = path.join(ROOT, 'config', 'vendors.json');
+const DEFAULT_VENDORS = { vendors: ['.claude'] };
+
 // ---------------------------------------------------------------------------
 // Small utilities
 // ---------------------------------------------------------------------------
@@ -142,6 +145,73 @@ function unlinkIfSymlink(dest) {
   if (DRY) { log(`${c.dim}[dry-run]${c.reset} rm ${dest}`); return; }
   fs.unlinkSync(dest);
   ok(`removed ${dest}`);
+}
+
+// Third-party skills are installed once under ~/.claude/skills and symlinked into every
+// other vendor folder listed in config/vendors.json (machine-specific, gitignored).
+// An entry is a folder name under the home directory, or an absolute / ~/ path.
+function loadVendorRoots() {
+  if (!lexists(VENDORS_PATH)) return [];
+  let data;
+  try { data = JSON.parse(fs.readFileSync(VENDORS_PATH, 'utf8')); }
+  catch (e) { throw new UserError(`Could not read config/vendors.json: ${e.message}`); }
+  if (!Array.isArray(data.vendors) || !data.vendors.every((v) => typeof v === 'string' && v.trim())) {
+    throw new UserError('config/vendors.json must be {"vendors": ["<folder>", ...]}.');
+  }
+  const primary = path.dirname(SKILLS_DIR);
+  const roots = data.vendors.map((v) => {
+    const p = expandHome(v.trim());
+    return path.isAbsolute(p) ? p : path.join(os.homedir(), p);
+  });
+  return [...new Set(roots)].filter((r) => r !== primary);
+}
+
+function ensureVendorsFile() {
+  if (lexists(VENDORS_PATH)) { skip('config/vendors.json already exists'); return; }
+  if (DRY) { log(`${c.dim}[dry-run]${c.reset} create config/vendors.json`); return; }
+  fs.writeFileSync(VENDORS_PATH, JSON.stringify(DEFAULT_VENDORS, null, 2) + '\n');
+  ok('created config/vendors.json');
+}
+
+function isThirdParty(skill) {
+  return (skill.source === 'tech-leads-club' || skill.source === 'matt-pocock')
+    && (skill.installScope || 'global') === 'global';
+}
+
+function pointsTo(dest, target) {
+  return isSymlink(dest) && path.resolve(path.dirname(dest), fs.readlinkSync(dest)) === target;
+}
+
+function linkVendors(skills) {
+  const roots = loadVendorRoots();
+  if (!roots.length) { skip('no extra vendors in config/vendors.json'); return; }
+  for (const root of roots) {
+    if (!isDir(root)) { warn(`${root} does not exist — skipping`); continue; }
+    const dir = path.join(root, 'skills');
+    ensureDir(dir);
+    let linked = 0;
+    let present = 0;
+    for (const skill of skills.filter(isThirdParty)) {
+      const target = skillDest(skill);
+      const dest = path.join(dir, skill.name);
+      if (!lexists(target)) { warn(`${skill.name}: not installed, nothing to link into ${dir}`); continue; }
+      if (pointsTo(dest, target)) { present++; continue; }
+      if (relinkOverlay(target, dest) !== 'blocked') linked++;
+    }
+    ok(`${dir}: ${linked} linked, ${present} already linked`);
+  }
+}
+
+function unlinkVendors(skill) {
+  if (!isThirdParty(skill)) return;
+  const target = skillDest(skill);
+  for (const root of loadVendorRoots()) {
+    const dest = path.join(root, 'skills', skill.name);
+    if (!pointsTo(dest, target)) continue;
+    if (DRY) { log(`${c.dim}[dry-run]${c.reset} rm ${dest}`); continue; }
+    fs.unlinkSync(dest);
+    ok(`removed ${dest}`);
+  }
 }
 
 function runNpx(args, label, { cwd } = {}) {
@@ -278,6 +348,10 @@ function cmdSetup() {
   log(`\n${c.bold}Overrides${c.reset}`);
   for (const skill of skills) if (skill.extended) applyOverlay(skill);
 
+  log(`\n${c.bold}Vendors${c.reset}`);
+  ensureVendorsFile();
+  linkVendors(skills);
+
   const personalDir = path.join(ROOT, 'personal');
   if (isDir(personalDir)) {
     log(`\n${c.bold}Personal${c.reset}`);
@@ -314,6 +388,7 @@ function cmdAdd(skillName, source, flags = {}) {
   if (!installed) throw new UserError(`Install of ${name} failed.`);
 
   applyOverlay(skill);
+  linkVendors([skill]);
 
   // Register a newly-added skill in the registry.
   const known = registry.skills.find((s) => s.name === name);
@@ -357,6 +432,12 @@ function cmdUpdate(names, all) {
     if (skill.extended) applyOverlay(skill);
   }
   log(`\n${c.green}Update complete.${c.reset}`);
+}
+
+function cmdLink() {
+  const { skills } = loadJson('config/skills.json');
+  log(`${c.bold}Linking third-party skills into config/vendors.json folders${c.reset}`);
+  linkVendors(skills);
 }
 
 function cmdOverride(skillName) {
@@ -529,6 +610,17 @@ function cmdDoctor() {
     }
   }
 
+  log(`\n${c.bold}Vendors${c.reset}`);
+  for (const root of loadVendorRoots()) {
+    if (!isDir(root)) { fail(`vendor ${root}: folder missing — create it or remove it from config/vendors.json`); failures++; continue; }
+    for (const skill of skills.filter(isThirdParty)) {
+      const dest = path.join(root, 'skills', skill.name);
+      if (pointsTo(dest, skillDest(skill))) ok(`vendor ${root}: ${skill.name} linked`);
+      else if (lexists(dest) && !isSymlink(dest)) warn(`vendor ${root}: ${skill.name} is a real dir — left as is`);
+      else { fail(`vendor ${root}: ${skill.name} not linked — run \`fs-harness link\``); failures++; }
+    }
+  }
+
   log(`\n${c.bold}Hooks${c.reset}`);
   const settings = readSettings();
   for (const entry of loadJson('config/hooks.json')) {
@@ -574,7 +666,7 @@ function cmdDestroy() {
   unlinkIfSymlink(referencesLinkPath());
 
   log(`\n${c.bold}Skills${c.reset}`);
-  for (const skill of skills) uninstallSkill(skill);
+  for (const skill of skills) { unlinkVendors(skill); uninstallSkill(skill); }
 
   const personalDir = path.join(ROOT, 'personal');
   if (isDir(personalDir)) {
@@ -638,6 +730,7 @@ function cmdDelete(skillName) {
   log(`${c.bold}Deleting ${name}${c.reset} (${skill.source})`);
 
   // Filesystem uninstall: symlink unlink (local) / vendor rm -rf; extended/ left intact.
+  unlinkVendors(skill);
   uninstallSkill(skill, { force: true });
   if (skill.extended && isDir(path.join(ROOT, 'extended', name))) {
     log(`${c.dim}kept extended/${name}/ (override overlay preserved)${c.reset}`);
@@ -730,6 +823,7 @@ ${c.bold}Commands:${c.reset}
                                   Pass a comma- or space-separated list, or --all for every vendor skill.
   override <skill>               Scaffold extended/<skill>/ and apply the overlay
   unoverride <skill>             Undo override (unlink overlay, unmark extended, delete extended/<skill>/)
+  link                           Symlink third-party skills into the extra folders in config/vendors.json
   list                           Show each skill's source and install state
   doctor                         Health check: cross-references, symlinks, skill installs
   statusline [--force]           Install the Claude Code status line script
@@ -790,6 +884,7 @@ function main() {
       cmdUnoverride(rest[0]);
       break;
     }
+    case 'link': cmdLink(); break;
     case 'list': cmdList(); break;
     case 'doctor': cmdDoctor(); break;
     case 'statusline': cmdStatusline(flags.force); break;

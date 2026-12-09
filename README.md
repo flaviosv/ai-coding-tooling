@@ -92,12 +92,23 @@ To customize without losing changes on the next `--force` run, edit `~/.claude/s
 |---|---|
 | `fs-harness add <skill> --source <local\|tech-leads-club\|matt-pocock>` | Install one skill and register it in `config/skills.json` |
 | `fs-harness delete <skill>` | Remove one skill: uninstall + deregister from `config/skills.json`; keeps `skills/<skill>` source and `extended/<skill>/` |
+| `fs-harness link` | Symlink third-party skills (Tech Leads Club / Matt Pocock) from `~/.claude/skills` into the other agent folders listed in `config/vendors.json` |
 | `fs-harness list` | Show each skill's source and install state |
 | `fs-harness override <skill>` | Scaffold `extended/<skill>/` and apply the overlay onto a vendor skill |
 | `fs-harness unoverride <skill>` | Undo `override`: unlink the overlay, unmark it in `config/skills.json`, delete `extended/<skill>/`; the vendor skill stays installed |
 | `fs-harness update [skills...]` | Update Tech Leads Club / Matt Pocock skills |
 
 Add `--dry-run` to any command to print the actions without changing anything. See [docs/cli.md](docs/cli.md) for the full command reference.
+
+### Other agent folders (`config/vendors.json`)
+
+Third-party skills are installed once under `~/.claude/skills`. To expose them to other agents (e.g. `.codex`), list the folders in `config/vendors.json` — a machine-specific, gitignored file that `fs-harness setup` creates with `.claude` only:
+
+```json
+{ "vendors": [".claude", ".codex"] }
+```
+
+An entry is a folder name under your home directory, or an absolute / `~/` path. `fs-harness link` (also run by `setup` and `add`) symlinks each Tech Leads Club / Matt Pocock skill into `<folder>/skills/`; `delete` and `destroy` remove those links. Local skills are never linked, and a real directory already at a destination is left untouched.
 
 ## Skills
 
