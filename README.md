@@ -1,19 +1,15 @@
 # ai-coding-tooling
 
-Shared agent configuration and skills for Claude Code.
+Shared agent configuration and skills for Claude Code and other coding agents.
 
 ## Installation
 
-Everything is managed by the **`fs-harness`** command (`scripts/bin/fs-harness.mjs`) — a single-file Node CLI with no dependencies. It replaces the former `agent-setup`/`skill-manager` skills and the `Makefile`.
-
-> The command is **repo-local for now** — it requires this cloned repository. Making it available on any computer (publishing to npm) is a deferred follow-up.
+Everything is managed by the **`fs-harness`** command (`scripts/bin/fs-harness.mjs`) — a single-file Node CLI with no dependencies. It requires this cloned repository; publishing it to npm is a deferred follow-up.
 
 ### Prerequisites
 
-- **Node.js ≥ 18** (oldest maintained LTS) and `npx` — bundled with Node. Developed and tested on Node 26.
+- **Node.js ≥ 18** and `npx` (bundled with Node)
 - Unix-like shell (macOS/Linux)
-
-Check your version with `node --version`. The CLI has zero runtime dependencies, so Node + `npx` is all you need.
 
 ### 1. Clone the repository
 
@@ -33,7 +29,7 @@ This exposes `fs-harness` from any directory on this machine. (Or skip it and ru
 > **`fs-harness: command not found` right after `npm link`?**
 > Your shell cached the old "not found" result. Run `rehash` (zsh) / `hash -r` (bash) in the current shell, or open a new terminal, then `which fs-harness` should resolve.
 >
-> **Using nvm?** `npm link` installs the symlink under the **active** Node's global prefix, and `fs-harness` runs on whatever `node` is active in the current directory (its shebang is `#!/usr/bin/env node`). Run `npm link` on the Node version you intend to use, and confirm with `node --version` before a real `setup`. If you add a `.nvmrc` that pins an old version, the CLI will execute on it.
+> **Using nvm?** `npm link` installs the symlink under the **active** Node's global prefix, and `fs-harness` runs on whatever `node` is active in the current directory. Run `npm link` on the Node version you intend to use, and confirm with `node --version` before a real `setup`.
 
 ### 3. Run setup
 
@@ -43,10 +39,12 @@ fs-harness setup
 
 One command bootstraps everything:
 
-- **Global:** symlinks `AGENTS.global.md` to Claude Code's global config, installs every skill by source (project skills via symlink; Tech Leads Club / Matt Pocock via `npx`), applies all `extended/` overrides, installs any `personal/` skills, and syncs `config/hooks.json` into `settings.json` (`scripts/hooks/` — see `docs/cli.md`).
-- **Project-local:** this repo's own instructions (`AGENTS.md`) are tracked directly in the repo — no setup step needed to see them.
+- symlinks `AGENTS.global.md` to Claude Code's global instructions (`~/.claude/CLAUDE.md`);
+- installs every skill in `config/skills.json` by source (own skills via symlink; Tech Leads Club / Matt Pocock via `npx`), applies any `extended/` overrides, and installs any `personal/` skills;
+- creates `config/vendors.json` and links third-party skills and `AGENTS.global.md` into the other agent folders listed there (see [Other agent folders](#other-agent-folders-configvendorsjson));
+- syncs `config/hooks.json` into `settings.json` (see [Hooks](#5-hooks)).
 
-It refuses to overwrite an existing global config. To reverse everything `setup` did (remove the global config symlink, uninstall the skills it installed), run `fs-harness destroy`.
+Existing files are never overwritten. To reverse what `setup` did, run `fs-harness destroy`. Add `--dry-run` to any command to preview it; [docs/cli.md](docs/cli.md) is the full command reference.
 
 ### 4. Install the status line script
 
@@ -55,7 +53,7 @@ fs-harness statusline          # skip if file already exists
 fs-harness statusline --force  # overwrite with the version from this repo
 ```
 
-Installs the Claude Code status line to `~/.claude/statusline-command.sh` (copied from `scripts/bin/misc/statusline.sh`). It shows the active model (with a fast-mode badge), effort level, directory, git branch, context-window usage, prompt-cache hit ratio, and session time. It picks one of two layouts from whether `ANTHROPIC_API_KEY` is set:
+Installs the Claude Code status line to `~/.claude/statusline-command.sh` (copied from `scripts/bin/misc/statusline.sh`). It shows the active model (with a fast-mode badge), effort level, directory, git branch, context-window usage, prompt-cache hit ratio, and session time, in one of two layouts depending on whether `ANTHROPIC_API_KEY` is set:
 
 ```
 Token mode:         [Model (effort) - dir (branch)] Context:X% | Cost:$X.XX | Monthly:X% (resets in ...) | Cache:X% | Time:H:MM:SS
@@ -63,17 +61,6 @@ Subscription mode:  [Model (effort) - dir (branch)] Context:X% | Usage:X% (reset
 ```
 
 <img src="assets/images/statusline.png" alt="Status line sample" width="600">
-
-Colors (rendered in the terminal):
-
-| Element | Color |
-|---------|-------|
-| 🟦 Model (`Opus 4.8`) | bold cyan |
-| 🟪 Effort (`high`) | bold magenta |
-| 🟩 Directory (`my-project`) | green |
-| 🟨 Branch (`main`) | yellow |
-| ⬜ Labels (`Context:`, `Usage:`) | white |
-| 🟩🟨🟥 Percentages | green < 50%, yellow < 80%, red ≥ 80% (`Cache:` is reversed: green ≥ 75%, yellow ≥ 50%) |
 
 To customize without losing changes on the next `--force` run, edit `~/.claude/statusline-command.sh` directly and omit `--force`.
 
@@ -86,33 +73,19 @@ To customize without losing changes on the next `--force` run, edit `~/.claude/s
 | `require-direnv-credential.sh` | Blocks the session when direnv is missing or has not resolved a credential for the current directory |
 | `resolve-gh-account.sh` | Scopes `gh` calls in a repo to its owning account via `GH_TOKEN` when several `gh` accounts are logged in |
 
-## Managing skills
+## Other agent folders (`config/vendors.json`)
 
-| Command | Action |
-|---|---|
-| `fs-harness add <skill> --source <local\|tech-leads-club\|matt-pocock>` | Install one skill and register it in `config/skills.json` |
-| `fs-harness delete <skill>` | Remove one skill: uninstall + deregister from `config/skills.json`; keeps `skills/<skill>` source and `extended/<skill>/` |
-| `fs-harness link` | Symlink third-party skills (Tech Leads Club / Matt Pocock) from `~/.claude/skills` into the other agent folders listed in `config/vendors.json` |
-| `fs-harness list` | Show each skill's source and install state |
-| `fs-harness override <skill>` | Scaffold `extended/<skill>/` and apply the overlay onto a vendor skill |
-| `fs-harness unoverride <skill>` | Undo `override`: unlink the overlay, unmark it in `config/skills.json`, delete `extended/<skill>/`; the vendor skill stays installed |
-| `fs-harness update [skills...]` | Update Tech Leads Club / Matt Pocock skills |
-
-Add `--dry-run` to any command to print the actions without changing anything. See [docs/cli.md](docs/cli.md) for the full command reference.
-
-### Other agent folders (`config/vendors.json`)
-
-Third-party skills are installed once under `~/.claude/skills`. To expose them to other agents (e.g. `.codex`), list the folders in `config/vendors.json` — a machine-specific, gitignored file that `fs-harness setup` creates with `.claude` only:
+Skills are installed once under `~/.claude/skills`. To expose the third-party ones to other agents, list their folders in `config/vendors.json` — a machine-specific, gitignored file that `fs-harness setup` creates with `.claude` only:
 
 ```json
-{ "vendors": [".claude", ".codex"] }
+{ "vendors": [".claude", { "path": ".codex", "instructions": "AGENTS.md" }] }
 ```
 
-An entry is a folder name under your home directory, or an absolute / `~/` path — or `{ "path": ".codex", "instructions": "AGENTS.md" }` when the agent reads its global instructions from another file name (default `CLAUDE.md`). `fs-harness link` (also run by `setup` and `add`) symlinks each Tech Leads Club / Matt Pocock skill into `<folder>/skills/` and `AGENTS.global.md` into the folder as its instruction file; `delete` and `destroy` remove those links. Local skills are never linked, and a real directory already at a destination is left untouched.
+An entry is a folder name under your home directory, or an absolute / `~/` path — or an object adding the file name that agent reads its global instructions from (default `CLAUDE.md`). `fs-harness link` (also run by `setup`) symlinks each Tech Leads Club / Matt Pocock skill into `<folder>/skills/` and `AGENTS.global.md` into the folder as its instruction file; `delete` and `destroy` remove those links. Own skills are never linked, and a real file or directory already at a destination is left untouched.
 
 ## Skills
 
-Skills are reusable agent instructions that extend AI coding tools with specialized workflows. They are grouped below by source.
+Skills are reusable agent instructions that extend AI coding tools with specialized workflows. They are grouped below by source; `fs-harness` — not a skill — installs and updates them (`add`, `delete`, `update`, `list`; see [docs/cli.md](docs/cli.md)).
 
 ### Source: This Project (`ai-coding-tooling`)
 
@@ -121,9 +94,7 @@ Maintained here and installed globally via `fs-harness setup` / `fs-harness add`
 | Skill | Description |
 |---|---|
 | **disk-evaluate** | Reports reclaimable disk space on this Mac (Docker/local Kubernetes, Homebrew, dev and system caches, `node_modules`, user temp-directory leaks, agent worktrees, large files) with the exact command to free each one. Read-only — never deletes anything — and only runs when invoked explicitly via `/disk-evaluate`. |
-| **increment-flow** | Runs a heavy feature or research as small numbered increments under `docs/research/<topic>/`: starts the research (`pending.md`, `progress.md`, `AGENTS.md` with the research branch) around one user-approved `design.md` at its root, then opens each increment in order, each ideally carrying a `plan.md` for one deliverable of the design (fixed names and places, a `Status:` first line, approved only by the user, whatever method writes them). Manages `pending.md` — an increments table (`Open`, `In Progress`, `Done`) above an items table with strict cells, a Done table for finished items and any number of user-named side tables (e.g. "Future Features") for items kept outside the research's scope, validated by its bundled `pending.py` — and keeps `progress.md`, a short per-increment summary of decisions, completed tasks, changes, customizations and additions that an agent can read to resume. Each increment works on its own branch inside an exclusive git worktree, closes with an unassigned PR to the research branch (GitHub or Azure DevOps, host detected by `host.py`), never a direct push to it, and removes the worktree as its last step. Fires lifecycle events (`research-start`, `design-updated`, `design-approved`, `ic-open`, `plan-updated`, `plan-approved`, `pr-opened`, `ic-close`) to an installed extension skill that connects the flow to an environment's board or wiki; with none, everything stays in `.md`. en-US and pt-BR templates; an existing research keeps its language. |
-
-> Skill installation/update is handled by the `fs-harness` command (`scripts/bin/fs-harness.mjs`), not by a skill. See [Managing skills](#managing-skills).
+| **increment-flow** | Runs a heavy feature or research as small numbered increments under `docs/research/<topic>/`, around one user-approved `design.md`: a `plan.md` per increment, `pending.md` (validated by its bundled `pending.py`) for the work items, and `progress.md` as the summary an agent reads to resume. Each increment works on its own branch in an exclusive git worktree and closes with an unassigned PR to the research branch (GitHub or Azure DevOps), never a direct push. Fires lifecycle events to an installed extension skill that connects the flow to a board or wiki; with none, everything stays in `.md`. en-US and pt-BR templates. |
 
 ### Personal Skills (`personal/`)
 
@@ -135,13 +106,11 @@ personal/
     SKILL.md
 ```
 
-`fs-harness setup` auto-discovers and installs everything in `personal/` via symlink. These skills are never listed in `config/skills.json` and are discovered dynamically at setup time.
-
-The `personal/` directory is gitignored — nothing inside it is tracked or committed.
+`fs-harness setup` auto-discovers and installs everything in `personal/` via symlink. These skills are never listed in `config/skills.json`, and the directory is gitignored.
 
 ### Source: [Tech Leads Club](https://techlead.club)
 
-Installed globally by `fs-harness setup`. Treated as read-only — do not edit these directly:
+Installed globally by `fs-harness setup`. Treated as read-only — customize one with `fs-harness override <skill>`, which scaffolds an overlay in `extended/<skill>/`, rather than editing it directly:
 
 | Skill | Description |
 |---|---|
@@ -161,7 +130,7 @@ Installed globally by `fs-harness setup`. Treated as read-only — do not edit t
 
 ### Source: [Matt Pocock](https://github.com/mattpocock/skills)
 
-Installed globally by `fs-harness setup` via the `npx skills` CLI. Treated as read-only — override via `extended/<skill>/` rather than editing directly:
+Installed globally by `fs-harness setup` via the `npx skills` CLI. Treated as read-only, like the Tech Leads Club skills:
 
 | Skill | Description |
 |---|---|
