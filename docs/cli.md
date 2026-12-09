@@ -32,7 +32,7 @@ mutating command with `--dry-run` first.
 | `setup` | Bootstrap: global config + all skills + overrides + `config/vendors.json` + vendor links |
 | `statusline [--force]` | Install the Claude Code status line script |
 | `unoverride <skill>` | Undo `override`: unlink the installed overlay, unmark `extended` in `skills.json`, delete `extended/<skill>/` (vendor skill stays installed) |
-| `update <skills\|--all>` | Update vendor skills (Tech Leads Club / Matt Pocock) |
+| `update <skills\|--all>` | Update vendor skills: Tech Leads Club via its `update`, Matt Pocock by re-running its install (the `skills` CLI's own `update` cannot see global installs) |
 
 ## Flags
 

@@ -266,6 +266,14 @@ function applyOverlay(skill) {
 // Vendor install / update (hardcoded, arg arrays)
 // ---------------------------------------------------------------------------
 
+// `skills update` only tracks installs recorded in a skills-lock file, which global
+// installs never get, so a Matt Pocock update re-runs the install (it overwrites in place).
+function mattPocockInstallArgs(name, installScope) {
+  const args = ['skills@latest', 'add', 'mattpocock/skills', '--agent', NPX_AGENT_ID, '--skill', name, '--yes'];
+  if (installScope !== 'local') args.push('--global');
+  return args;
+}
+
 function installSkill(skill, { force = false } = {}) {
   const name = validateSkillName(skill.name);
   const installScope = skill.installScope || 'global';
@@ -295,9 +303,7 @@ function installSkill(skill, { force = false } = {}) {
     }
     case 'matt-pocock': {
       if (installScope === 'local') ensureDir(path.dirname(dest));
-      const args = ['skills@latest', 'add', 'mattpocock/skills', '--agent', NPX_AGENT_ID, '--skill', name, '--yes'];
-      if (installScope !== 'local') args.push('--global');
-      return runNpx(args, `installed ${name} (Matt Pocock)`);
+      return runNpx(mattPocockInstallArgs(name, installScope), `installed ${name} (Matt Pocock)`);
     }
     default:
       fail(`${name}: unknown source "${skill.source}"`);
@@ -318,9 +324,7 @@ function updateSkill(skill) {
       return runNpx(args, `updated ${name} (Tech Leads Club)`, { cwd });
     }
     case 'matt-pocock': {
-      const args = ['skills', 'update', name, '--yes'];
-      if (installScope !== 'local') args.push('-g');
-      return runNpx(args, `updated ${name} (Matt Pocock)`);
+      return runNpx(mattPocockInstallArgs(name, installScope), `updated ${name} (Matt Pocock)`);
     }
     default:
       skip(`${name} (${skill.source}: nothing to update)`);
@@ -764,7 +768,7 @@ function cmdStatusline(force) {
 }
 
 // Merges config/hooks.json's entries into settings.json's `hooks` object.
-// Additive only: existing event arrays (ai-memory, sonar-secrets, etc.) are
+// Additive only: existing event arrays (ai-memory, etc.) are
 // never touched, and re-running is a no-op once a script's absolute path is
 // already present for an event.
 function cmdHooks() {
