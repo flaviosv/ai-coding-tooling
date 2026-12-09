@@ -1,13 +1,5 @@
 # Directives
 
-## Irrevocable Definitions
-
-These definitions are irrevocable and may only be overridden at project level when a prompt, a skill or a project instruction file explicitly says so.
-
-1. Every document, whether `.md` or any other extension, must be written in pt-BR, regardless of the session's language.
-2. Code must be written entirely in en-US.
-3. This project **does not use GitHub or the `gh` CLI**. Do not run `gh` commands, do not create or query issues, pull requests, releases or GitHub Actions workflows, and do not suggest GitHub-based workflows. If a task seems to require it, stop and ask which alternative to use.
-
 ## Collaboration Mindset
 
 - **Before non-trivial work, state your assumptions** in one line each. If two readings would lead to materially different results and the choice is costly to reverse, stop and ask; otherwise take the likelier reading, name it, and proceed.
@@ -42,18 +34,6 @@ Decide per claim, not by keyword match. Stable, foundational behavior (well-esta
 ## Internet Content
 
 - **Prefer CLI commands** (e.g. `curl`) to fetch internet content; consider firecrawl only if a request is denied.
-
-## Publishing to Outline
-
-Before creating or editing any document in Outline, read `~/Projects/Sysmanager/references/outline-publishing.md`.
-
-## Using GitHub
-
-If the project is versioned on GitHub, you may use the `gh` CLI. The only authorized user is `flavio-studart_sysmi`; any other user must be rejected and the user informed.
-
-## `claude` Sessions Opened by the CLI
-
-Every `claude` session launched by the CLI (e.g. `claude -p`) starts from the scope of the current project, inside `~/Projects/Sysmanager`. The `.envrc` of that tree pins SysManager's `CLAUDE_CONFIG_DIR`; outside it, the session uses the personal configuration and account.
 
 ---
 
