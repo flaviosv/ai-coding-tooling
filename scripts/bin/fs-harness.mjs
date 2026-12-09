@@ -33,6 +33,8 @@ const SKILL_NAME_RE = /^[a-z0-9][a-z0-9-]*$/;
 
 const VENDORS_PATH = path.join(ROOT, 'config', 'vendors.json');
 const DEFAULT_VENDORS = { vendors: ['.claude'] };
+const DEFAULT_INSTRUCTIONS_FILE = 'CLAUDE.md';
+const INSTRUCTIONS_FILE_RE = /^[A-Za-z0-9._-]+\.md$/;
 
 // ---------------------------------------------------------------------------
 // Small utilities
@@ -104,7 +106,7 @@ function ensureDir(p) {
   fs.mkdirSync(p, { recursive: true });
 }
 
-// CLAUDE.global.md references shared docs as ~/.claude/references/<name>.md — a plain
+// AGENTS.global.md references shared docs as ~/.claude/references/<name>.md — a plain
 // absolute path, since CLAUDE.md has no "own directory" to resolve relative to.
 // references/ is CLAUDE.md-only; skills keep what they link inside their own directory.
 export function referencesLinkPath() {
@@ -148,23 +150,35 @@ function unlinkIfSymlink(dest) {
 }
 
 // Third-party skills are installed once under ~/.claude/skills and symlinked into every
-// other vendor folder listed in config/vendors.json (machine-specific, gitignored).
-// An entry is a folder name under the home directory, or an absolute / ~/ path.
-function loadVendorRoots() {
+// other vendor folder listed in config/vendors.json (machine-specific, gitignored), and
+// AGENTS.global.md is symlinked there as that folder's instruction file. An entry is a
+// folder name under the home directory, or an absolute / ~/ path — or
+// {"path": <that>, "instructions": "<file>.md"} when the agent reads another file name.
+function loadVendors() {
   if (!lexists(VENDORS_PATH)) return [];
   let data;
   try { data = JSON.parse(fs.readFileSync(VENDORS_PATH, 'utf8')); }
   catch (e) { throw new UserError(`Could not read config/vendors.json: ${e.message}`); }
-  if (!Array.isArray(data.vendors) || !data.vendors.every((v) => typeof v === 'string' && v.trim())) {
-    throw new UserError('config/vendors.json must be {"vendors": ["<folder>", ...]}.');
-  }
+  const bad = () => new UserError('config/vendors.json must be {"vendors": ["<folder>" | {"path": "<folder>", "instructions": "<file>.md"}, ...]}.');
+  if (!Array.isArray(data.vendors)) throw bad();
   const primary = path.dirname(SKILLS_DIR);
-  const roots = data.vendors.map((v) => {
-    const p = expandHome(v.trim());
-    return path.isAbsolute(p) ? p : path.join(os.homedir(), p);
-  });
-  return [...new Set(roots)].filter((r) => r !== primary);
+  const seen = new Set();
+  const vendors = [];
+  for (const entry of data.vendors) {
+    const spec = typeof entry === 'string' ? { path: entry } : entry;
+    if (!spec || typeof spec.path !== 'string' || !spec.path.trim()) throw bad();
+    const instructions = spec.instructions ?? DEFAULT_INSTRUCTIONS_FILE;
+    if (typeof instructions !== 'string' || !INSTRUCTIONS_FILE_RE.test(instructions)) throw bad();
+    const p = expandHome(spec.path.trim());
+    const root = path.isAbsolute(p) ? p : path.join(os.homedir(), p);
+    if (root === primary || seen.has(root)) continue;
+    seen.add(root);
+    vendors.push({ root, instructions });
+  }
+  return vendors;
 }
+
+const loadVendorRoots = () => loadVendors().map((v) => v.root);
 
 function ensureVendorsFile() {
   if (lexists(VENDORS_PATH)) { skip('config/vendors.json already exists'); return; }
@@ -199,6 +213,29 @@ function linkVendors(skills) {
       if (relinkOverlay(target, dest) !== 'blocked') linked++;
     }
     ok(`${dir}: ${linked} linked, ${present} already linked`);
+  }
+}
+
+function instructionsSource() {
+  return path.join(ROOT, 'AGENTS.global.md');
+}
+
+function linkInstructions() {
+  for (const { root, instructions } of loadVendors()) {
+    if (!isDir(root)) continue;
+    const dest = path.join(root, instructions);
+    if (pointsTo(dest, instructionsSource())) continue;
+    if (relinkOverlay(instructionsSource(), dest) !== 'blocked') ok(`linked ${dest}`);
+  }
+}
+
+function unlinkInstructions() {
+  for (const { root, instructions } of loadVendors()) {
+    const dest = path.join(root, instructions);
+    if (!pointsTo(dest, instructionsSource())) continue;
+    if (DRY) { log(`${c.dim}[dry-run]${c.reset} rm ${dest}`); continue; }
+    fs.unlinkSync(dest);
+    ok(`removed ${dest}`);
   }
 }
 
@@ -342,7 +379,7 @@ function cmdSetup() {
   log(`${c.bold}Setting up Claude Code${c.reset}`);
   ensureDir(SKILLS_DIR);
 
-  linkSafe(path.join(ROOT, 'CLAUDE.global.md'), CONFIG_PATH);
+  linkSafe(path.join(ROOT, 'AGENTS.global.md'), CONFIG_PATH);
 
   ensureReferencesLink();
 
@@ -355,6 +392,7 @@ function cmdSetup() {
   log(`\n${c.bold}Vendors${c.reset}`);
   ensureVendorsFile();
   linkVendors(skills);
+  linkInstructions();
 
   const personalDir = path.join(ROOT, 'personal');
   if (isDir(personalDir)) {
@@ -440,8 +478,9 @@ function cmdUpdate(names, all) {
 
 function cmdLink() {
   const { skills } = loadJson('config/skills.json');
-  log(`${c.bold}Linking third-party skills into config/vendors.json folders${c.reset}`);
+  log(`${c.bold}Linking third-party skills and instructions into config/vendors.json folders${c.reset}`);
   linkVendors(skills);
+  linkInstructions();
 }
 
 function cmdOverride(skillName) {
@@ -569,7 +608,7 @@ function cmdList() {
   }
 
   // Surface the CLAUDE.md-only references/ link: without it every ~/.claude/references/<name>.md
-  // link in CLAUDE.global.md reads as a missing file, silently.
+  // link in AGENTS.global.md reads as a missing file, silently.
   const rl = referencesLinkPath();
   const rlState = !lexists(rl)
     ? `${c.yellow}missing — run \`fs-harness setup\`${c.reset}`
@@ -593,7 +632,7 @@ function cmdDoctor() {
   }
 
   log(`\n${c.bold}Installation${c.reset}`);
-  failures += checkSymlink('CLAUDE.md', CONFIG_PATH, path.join(ROOT, 'CLAUDE.global.md'));
+  failures += checkSymlink('CLAUDE.md', CONFIG_PATH, path.join(ROOT, 'AGENTS.global.md'));
   failures += checkSymlink('references/', referencesLinkPath(), REFERENCES_DIR);
 
   const { skills } = loadJson('config/skills.json');
@@ -615,8 +654,12 @@ function cmdDoctor() {
   }
 
   log(`\n${c.bold}Vendors${c.reset}`);
-  for (const root of loadVendorRoots()) {
+  for (const { root, instructions } of loadVendors()) {
     if (!isDir(root)) { fail(`vendor ${root}: folder missing — create it or remove it from config/vendors.json`); failures++; continue; }
+    const instrDest = path.join(root, instructions);
+    if (pointsTo(instrDest, instructionsSource())) ok(`vendor ${root}: ${instructions} linked`);
+    else if (lexists(instrDest) && !isSymlink(instrDest)) warn(`vendor ${root}: ${instructions} is a real file — left as is`);
+    else { fail(`vendor ${root}: ${instructions} not linked — run \`fs-harness link\``); failures++; }
     for (const skill of skills.filter(isThirdParty)) {
       const dest = path.join(root, 'skills', skill.name);
       if (pointsTo(dest, skillDest(skill))) ok(`vendor ${root}: ${skill.name} linked`);
@@ -669,6 +712,8 @@ function cmdDestroy() {
   removeConfigSymlink(CONFIG_PATH);
   unlinkIfSymlink(referencesLinkPath());
 
+  unlinkInstructions();
+
   log(`\n${c.bold}Skills${c.reset}`);
   for (const skill of skills) { unlinkVendors(skill); uninstallSkill(skill); }
 
@@ -685,11 +730,11 @@ function cmdDestroy() {
   log(`\n${c.green}Teardown complete. Only setup-managed skills and symlinks were removed.${c.reset}`);
 }
 
-// Remove the global config symlink only if it points at this repo's CLAUDE.global.md.
+// Remove the global config symlink only if it points at this repo's AGENTS.global.md.
 function removeConfigSymlink(configPath) {
   if (!lexists(configPath)) { skip(`${configPath} not present`); return; }
   if (!isSymlink(configPath)) { warn(`${configPath} is a real file — leaving it untouched`); return; }
-  const expected = path.join(ROOT, 'CLAUDE.global.md');
+  const expected = path.join(ROOT, 'AGENTS.global.md');
   const actual = path.resolve(path.dirname(configPath), fs.readlinkSync(configPath));
   if (actual !== expected) { warn(`${configPath} points elsewhere (${actual}) — leaving it untouched`); return; }
   if (DRY) { log(`${c.dim}[dry-run]${c.reset} rm ${configPath}`); return; }
@@ -827,7 +872,7 @@ ${c.bold}Commands:${c.reset}
                                   Pass a comma- or space-separated list, or --all for every vendor skill.
   override <skill>               Scaffold extended/<skill>/ and apply the overlay
   unoverride <skill>             Undo override (unlink overlay, unmark extended, delete extended/<skill>/)
-  link                           Symlink third-party skills into the extra folders in config/vendors.json
+  link                           Symlink third-party skills and AGENTS.global.md into the extra folders in config/vendors.json
   list                           Show each skill's source and install state
   doctor                         Health check: cross-references, symlinks, skill installs
   statusline [--force]           Install the Claude Code status line script

@@ -17,7 +17,7 @@ config/vendors.json
 !skills/**
 !references
 !references/**
-!CLAUDE.global.md
+!AGENTS.global.md
 !README.md
 !LICENSE.md
 !package.json

@@ -1,6 +1,6 @@
 # Project
 
-`CLAUDE.global.md` at the repo root is this user's global Claude Code directives, not project-scoped content — `fs-harness setup` symlinks it to `~/.claude/CLAUDE.md`, so it loads for every session on this machine, not just this repo. 
+`AGENTS.global.md` at the repo root is this user's global agent directives, not project-scoped content — `fs-harness setup` symlinks it to `~/.claude/CLAUDE.md`, and `fs-harness link` to the instruction file of every other folder in `config/vendors.json` (`CLAUDE.md`, or `AGENTS.md` for `.codex`), so it loads for every session on this machine, not just this repo.
 
 ## Scripts
 

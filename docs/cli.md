@@ -23,10 +23,10 @@ mutating command with `--dry-run` first.
 | `add <skill> [--source <s>] [--local]` | Install one skill; registers it in `skills.json` if new |
 | `delete <skill>` | Uninstall + deregister a skill (keeps `extended/<skill>/`; remove it with `unoverride`) |
 | `destroy` | Undo `setup` — remove config, uninstall skills |
-| `doctor` | Health check: cross-references, installed-location link resolution, no skill/extended/reference file links root `CLAUDE.md`/`CLAUDE.global.md` by name, symlinks, skill installs, vendor links, `config/hooks.json` hooks installed |
+| `doctor` | Health check: cross-references, installed-location link resolution, no skill/extended/reference file links root `CLAUDE.md`/`AGENTS.global.md` by name, symlinks, skill installs, vendor links, `config/hooks.json` hooks installed |
 | `help` | Show usage |
 | `hooks` | Sync `config/hooks.json` into `settings.json` (run automatically by `setup`) |
-| `link` | Symlink third-party skills into the extra agent folders in `config/vendors.json` (run by `setup` and `add`; `delete`/`destroy` remove the links) |
+| `link` | Symlink third-party skills and `AGENTS.global.md` (as the folder's instruction file) into the extra agent folders in `config/vendors.json` (skills also by `setup` and `add`; `delete`/`destroy` remove the links) |
 | `list` | Show each skill's source and install state |
 | `override <skill>` | Scaffold `extended/<skill>/` and apply the overlay |
 | `setup` | Bootstrap: global config + all skills + overrides + `config/vendors.json` + vendor links |
@@ -46,7 +46,7 @@ mutating command with `--dry-run` first.
 
 ## Gotchas
 
-- `config/vendors.json` is machine-specific and gitignored: `{"vendors": [".claude", ".codex"]}`. An entry is a folder under the home directory, or an absolute / `~/` path; `.claude` is the install location and is never linked into. Only third-party skills (Tech Leads Club, Matt Pocock) are linked, into `<folder>/skills/<name>`; a real directory already there is left untouched. Edit the file, then run `fs-harness link`.
+- `config/vendors.json` is machine-specific and gitignored: `{"vendors": [".claude", {"path": ".codex", "instructions": "AGENTS.md"}]}`. An entry is a folder under the home directory, or an absolute / `~/` path, or an object with `path` and `instructions` (the file name that agent reads; default `CLAUDE.md`); `.claude` is the install location and is never linked into. Only third-party skills (Tech Leads Club, Matt Pocock) are linked, into `<folder>/skills/<name>`; a real directory already there is left untouched. Edit the file, then run `fs-harness link`.
 - Don't hand-edit `config/skills.json` — `add`/`delete`/`override`/`unoverride` keep it in sync automatically.
 - A vendor skill is read-only — customize it via `override` instead of editing it directly, and
   re-run `override <skill>` after `update <skill>` to re-attach the overlay to the new version.

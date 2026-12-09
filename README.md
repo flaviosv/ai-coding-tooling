@@ -43,7 +43,7 @@ fs-harness setup
 
 One command bootstraps everything:
 
-- **Global:** symlinks `CLAUDE.global.md` to Claude Code's global config, installs every skill by source (project skills via symlink; Tech Leads Club / Matt Pocock via `npx`), applies all `extended/` overrides, installs any `personal/` skills, and syncs `config/hooks.json` into `settings.json` (`scripts/hooks/` — see `docs/cli.md`).
+- **Global:** symlinks `AGENTS.global.md` to Claude Code's global config, installs every skill by source (project skills via symlink; Tech Leads Club / Matt Pocock via `npx`), applies all `extended/` overrides, installs any `personal/` skills, and syncs `config/hooks.json` into `settings.json` (`scripts/hooks/` — see `docs/cli.md`).
 - **Project-local:** this repo's own instructions (`CLAUDE.md`) are tracked directly in the repo — no setup step needed to see them.
 
 It refuses to overwrite an existing global config. To reverse everything `setup` did (remove the global config symlink, uninstall the skills it installed), run `fs-harness destroy`.
@@ -108,7 +108,7 @@ Third-party skills are installed once under `~/.claude/skills`. To expose them t
 { "vendors": [".claude", ".codex"] }
 ```
 
-An entry is a folder name under your home directory, or an absolute / `~/` path. `fs-harness link` (also run by `setup` and `add`) symlinks each Tech Leads Club / Matt Pocock skill into `<folder>/skills/`; `delete` and `destroy` remove those links. Local skills are never linked, and a real directory already at a destination is left untouched.
+An entry is a folder name under your home directory, or an absolute / `~/` path — or `{ "path": ".codex", "instructions": "AGENTS.md" }` when the agent reads its global instructions from another file name (default `CLAUDE.md`). `fs-harness link` (also run by `setup` and `add`) symlinks each Tech Leads Club / Matt Pocock skill into `<folder>/skills/` and `AGENTS.global.md` into the folder as its instruction file; `delete` and `destroy` remove those links. Local skills are never linked, and a real directory already at a destination is left untouched.
 
 ## Skills
 

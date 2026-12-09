@@ -11,7 +11,7 @@
     "config",
     "skills",
     "extended",
-    "CLAUDE.global.md"
+    "AGENTS.global.md"
   ],
   "engines": {
     "node": ">=18"
