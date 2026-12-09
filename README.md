@@ -70,7 +70,6 @@ To customize without losing changes on the next `--force` run, edit `~/.claude/s
 
 | Hook | What it does |
 |---|---|
-| `require-direnv-credential.sh` | Blocks the session when direnv is missing or has not resolved a credential for the current directory |
 | `resolve-gh-account.sh` | Scopes `gh` calls in a repo to its owning account via `GH_TOKEN` when several `gh` accounts are logged in |
 
 ## Other agent folders (`config/vendors.json`)
