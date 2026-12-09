@@ -23,7 +23,7 @@ mutating command with `--dry-run` first.
 | `add <skill> [--source <s>] [--local]` | Install one skill; registers it in `skills.json` if new |
 | `delete <skill>` | Uninstall + deregister a skill (keeps `extended/<skill>/`; remove it with `unoverride`) |
 | `destroy` | Undo `setup` — remove config, uninstall skills |
-| `doctor` | Health check: cross-references, installed-location link resolution, no skill/extended/reference file links root `AGENTS.md`/`AGENTS.global.md` by name, symlinks, skill installs, vendor links, `config/hooks.json` hooks installed |
+| `doctor` | Health check: installed-location link resolution, no skill/extended/reference file links root `AGENTS.md`/`AGENTS.global.md` by name, symlinks, skill installs, vendor links, `config/hooks.json` hooks installed |
 | `help` | Show usage |
 | `hooks` | Sync `config/hooks.json` into `settings.json` (run automatically by `setup`) |
 | `link` | Symlink third-party skills and `AGENTS.global.md` (as the folder's instruction file) into the extra agent folders in `config/vendors.json` (skills also by `setup` and `add`; `delete`/`destroy` remove the links) |

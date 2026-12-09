@@ -1,42 +1,36 @@
 #!/usr/bin/env node
-// Validates the shared-reference rule:
-// every AGENTS.global.md -> ~/.claude/references/ link must resolve to a real file in
-// references/, no skill may link references/ (it is CLAUDE.md-only — a skill keeps what
-// it links inside its own directory), and nothing may link the removed templates/ folder.
+// Validates the markdown links in this harness's instruction and skill files.
 //
-// Also validates that markdown links inside skill files still resolve once installed.
-// A relative link is written against the file's location in this repo, but skills/,
-// extended/ overlays, references/, and AGENTS.global.md are all symlinked into ~/.claude
-// at install time — which can shift a file's *effective* directory depth (e.g.
-// extended/<skill>/SKILL.md installs as ~/.claude/skills/<skill>/SKILL.extended.md, one
-// directory shallower than extended/<skill>/ is in the repo). This pass resolves each
-// relative .md link against the file's *installed* directory instead of its repo
-// directory, mirroring how an agent actually reads it after `fs-harness setup`.
+// Links inside skill files must still resolve once installed. A relative link is written
+// against the file's location in this repo, but skills/, extended/ overlays and
+// AGENTS.global.md are symlinked into ~/.claude at install time — which can shift a file's
+// *effective* directory depth (e.g. extended/<skill>/SKILL.md installs as
+// ~/.claude/skills/<skill>/SKILL.extended.md, one directory shallower than
+// extended/<skill>/ is in the repo). This pass resolves each relative .md link against the
+// file's *installed* directory instead of its repo directory, mirroring how an agent
+// actually reads it after `fs-harness setup`.
 //
-// Also validates that no skill/extended/reference file links this harness's own root
-// config files (AGENTS.md, AGENTS.global.md) by name — a skill must not hardcode a
-// dependency on them (prose about a *target* project's CLAUDE.md is unaffected; only an
-// actual markdown link to one of these two files counts).
+// Also validates that the project AGENTS.md links resolve, and that no skill/extended
+// file links this harness's own root config files (AGENTS.md, AGENTS.global.md) by name —
+// a skill must not hardcode a dependency on them (prose about a *target* project's
+// instruction file is unaffected; only an actual markdown link to one of these two files
+// counts).
 //
 // Exit 0 on a clean report, 1 if any check fails.
 //
 // STATE.md files are exempt from every pass: they're an append-only decision log
 // where a past entry legitimately names a file that has since moved — not a live
-// reference. Same class of exemption as scripts/bin/misc/check-no-stale-refs.mjs.
+// reference.
 //
 // Usage: node scripts/bin/misc/check-references.mjs
 
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  ROOT, REFERENCES_DIR, CONFIG_PATH,
-  lexists, isDir, skillDest, referencesLinkPath, overlayReferencesDestName, loadJson,
+  ROOT, CONFIG_PATH,
+  lexists, isDir, skillDest, overlayReferencesDestName, loadJson,
 } from '../fs-harness.mjs';
 
-const TEMPLATE_LINK_RE = /(?:\.\.\/)+templates\/([A-Za-z0-9._-]+\.md)/g;
-const REFERENCE_LINK_RE = /(?:\.\.\/){2,}references\/([A-Za-z0-9._-]+\.md)/g;
-const CLAUDE_TEMPLATES_RE = /~\/\.claude\/templates\/([A-Za-z0-9._-]+\.md)/g;
-const CLAUDE_REFERENCES_RE = /~\/\.claude\/references\/([A-Za-z0-9._-]+\.md)/g;
 // A real markdown link whose target is a .md file, e.g. [text](../../docs/cli.md) or
 // [text](path.md#anchor). Anchors are captured separately so they don't leak into the path.
 const MD_LINK_RE = /\[[^\]]*\]\(([^)\s#]+\.md)(?:#[^)]*)?\)/g;
@@ -67,45 +61,16 @@ const fail = (msg) => fails.push(msg);
 const passes = [];
 const pass = (msg) => passes.push(msg);
 
-// 1. skills/ + extended/ must never link the repo-root references/ or the removed templates/.
 const skillFiles = [
   ...walkMarkdown(path.join(ROOT, 'skills')),
   ...walkMarkdown(path.join(ROOT, 'extended')),
 ].filter((f) => !isStateFile(path.relative(ROOT, f)));
 
-for (const file of skillFiles) {
-  const rel = path.relative(ROOT, file);
-  const text = fs.readFileSync(file, 'utf8');
-  for (const m of text.matchAll(TEMPLATE_LINK_RE)) {
-    fail(`${rel}: links templates/${m[1]} — templates/ was removed; keep the file inside the skill`);
-  }
-  for (const m of text.matchAll(REFERENCE_LINK_RE)) {
-    fail(`${rel}: links references/${m[1]} — skills must not reference the repo-root references/ (CLAUDE.md-only)`);
-  }
-  for (const m of text.matchAll(CLAUDE_REFERENCES_RE)) {
-    fail(`${rel}: links ~/.claude/references/${m[1]} — skills must not reference references/ (CLAUDE.md-only)`);
-  }
-}
-pass(`${skillFiles.length} skill file(s) checked for references/ and templates/ links`);
-
-// 2. AGENTS.global.md -> references/ links must resolve; must never link templates/.
 const claudeGlobalFile = path.join(ROOT, 'AGENTS.global.md');
-const claudeGlobalText = fs.readFileSync(claudeGlobalFile, 'utf8');
 
-let referenceLinksChecked = 0;
-for (const m of claudeGlobalText.matchAll(CLAUDE_REFERENCES_RE)) {
-  referenceLinksChecked++;
-  const target = path.join(ROOT, 'references', m[1]);
-  if (!fs.existsSync(target)) fail(`AGENTS.global.md: links ~/.claude/references/${m[1]}, which does not exist`);
-}
-for (const m of claudeGlobalText.matchAll(CLAUDE_TEMPLATES_RE)) {
-  fail(`AGENTS.global.md: links ~/.claude/templates/${m[1]} — templates/ was removed`);
-}
-pass(`${referenceLinksChecked} AGENTS.global.md→references/ link(s) checked`);
-
-// 3. AGENTS.md (project-root) is never installed/symlinked anywhere — the agent loads
+// 1. AGENTS.md (project-root) is never installed/symlinked anywhere — the agent loads
 // it directly from whatever repo it's sitting in. Its own relative .md links still need
-// to resolve, but plainly against this repo, never through ~/.claude (see #4 below).
+// to resolve, but plainly against this repo, never through ~/.claude (see #2 below).
 const claudeProjectFile = path.join(ROOT, 'AGENTS.md');
 if (lexists(claudeProjectFile)) {
   const text = fs.readFileSync(claudeProjectFile, 'utf8');
@@ -120,7 +85,7 @@ if (lexists(claudeProjectFile)) {
   pass(`${checked} AGENTS.md project-relative link(s) checked`);
 }
 
-// 4. Installed-location resolution (see file header). Build the same repo-dir ->
+// 2. Installed-location resolution (see file header). Build the same repo-dir ->
 // installed-dir map fs-harness.mjs's own install/override logic uses, then resolve
 // every relative .md link in the mapped files against their *installed* directory.
 //
@@ -129,7 +94,7 @@ if (lexists(claudeProjectFile)) {
 // repo today, but worth knowing if a future skill embeds one.
 function buildInstalledMappings() {
   const { skills } = loadJson('config/skills.json');
-  const dirMirrors = [{ repoDir: REFERENCES_DIR, installedDir: referencesLinkPath() }];
+  const dirMirrors = [];
   const singleFiles = [{ repoFile: claudeGlobalFile, installedFile: CONFIG_PATH }];
   const skipped = [];
 
@@ -201,17 +166,11 @@ const skippedNote = mappings.skipped.length
   : '';
 pass(`${installedLinksChecked} installed-location link(s) checked across ${installedFilesChecked} file(s)${skippedNote}`);
 
-// 5. skills/, extended/, and the root references/ directory must never *link* to this
-// harness's own root config files (AGENTS.md, AGENTS.global.md) — a skill assuming those
-// exact filenames is a hardcoded outside dependency. A skill's own prose about a
-// *target* project's CLAUDE.md (e.g. writing or reading one as its subject, not this harness's)
-// is not a dependency and is not flagged — only an actual markdown link naming one of these
-// two files is.
+// 3. skills/ and extended/ must never *link* to this harness's own root config files
+// (AGENTS.md, AGENTS.global.md) — a skill assuming those exact filenames is a hardcoded
+// outside dependency.
 const OUTSIDE_ROOT_CONFIG_NAMES = new Set(['AGENTS.md', 'AGENTS.global.md']);
-const claudeMentionFiles = [
-  ...skillFiles,
-  ...walkMarkdown(REFERENCES_DIR).filter((f) => !isStateFile(path.relative(ROOT, f))),
-];
+const claudeMentionFiles = skillFiles;
 
 let outsideConfigLinksChecked = 0;
 for (const file of claudeMentionFiles) {
@@ -221,10 +180,10 @@ for (const file of claudeMentionFiles) {
     const base = path.basename(m[1]);
     if (!OUTSIDE_ROOT_CONFIG_NAMES.has(base)) continue;
     outsideConfigLinksChecked++;
-    fail(`${rel}: links ${m[1]} — a skill must not depend on this harness's root ${base} by name (see extended/skill-architect/SKILL.md's "Keep links inside the skill" rule)`);
+    fail(`${rel}: links ${m[1]} — a skill must not depend on this harness's root ${base} by name`);
   }
 }
-pass(`${claudeMentionFiles.length} skill/reference file(s) checked for outside links to AGENTS.md/AGENTS.global.md (${outsideConfigLinksChecked} found)`);
+pass(`${claudeMentionFiles.length} skill file(s) checked for outside links to AGENTS.md/AGENTS.global.md (${outsideConfigLinksChecked} found)`);
 
 for (const p of passes) console.log(`OK    ${p}`);
 for (const f of fails) console.error(`FAIL  ${f}`);
@@ -233,4 +192,4 @@ if (fails.length) {
   console.error(`\nFAIL — ${fails.length} reference issue(s) found.`);
   process.exit(1);
 }
-console.log('\nOK — all references/ cross-references and installed-location links are valid.');
+console.log('\nOK — all links resolve and no skill links the root config files.');

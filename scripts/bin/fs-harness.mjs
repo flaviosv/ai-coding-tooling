@@ -20,7 +20,6 @@ export const ROOT = path.dirname(path.dirname(SCRIPT_DIR)); // repo root (script
 // Project-local skill installs (scope: local-only, or `add --local`) land under
 // this repo's own .claude/skills/ — tracked directly in the repo, no linking.
 export const PROJECT_LOCAL_DIR = '.claude';
-export const REFERENCES_DIR = path.join(ROOT, 'references');
 
 // Claude Code's global paths (hardcoded — this tool manages Claude Code only).
 export const CONFIG_PATH = expandHome('~/.claude/CLAUDE.md');
@@ -104,19 +103,6 @@ function ensureDir(p) {
   if (isDir(p)) return;
   if (DRY) { log(`${c.dim}[dry-run]${c.reset} mkdir -p ${p}`); return; }
   fs.mkdirSync(p, { recursive: true });
-}
-
-// AGENTS.global.md references shared docs as ~/.claude/references/<name>.md — a plain
-// absolute path, since CLAUDE.md has no "own directory" to resolve relative to.
-// references/ is CLAUDE.md-only; skills keep what they link inside their own directory.
-export function referencesLinkPath() {
-  return path.join(path.dirname(SKILLS_DIR), 'references');
-}
-
-function ensureReferencesLink() {
-  const dest = referencesLinkPath();
-  if (lexists(dest)) return 'present';
-  return linkSafe(REFERENCES_DIR, dest);
 }
 
 // Create a symlink, never clobbering anything that already exists.
@@ -381,8 +367,6 @@ function cmdSetup() {
 
   linkSafe(path.join(ROOT, 'AGENTS.global.md'), CONFIG_PATH);
 
-  ensureReferencesLink();
-
   log(`\n${c.bold}Skills${c.reset}`);
   for (const skill of skills) installSkill(skill);
 
@@ -606,14 +590,6 @@ function cmdList() {
     const ext = s.extended ? ` ${c.cyan}[override]${c.reset}` : '';
     log(`  ${s.name.padEnd(pad)}  ${s.source.padEnd(16)} ${state}${ext}`);
   }
-
-  // Surface the CLAUDE.md-only references/ link: without it every ~/.claude/references/<name>.md
-  // link in AGENTS.global.md reads as a missing file, silently.
-  const rl = referencesLinkPath();
-  const rlState = !lexists(rl)
-    ? `${c.yellow}missing — run \`fs-harness setup\`${c.reset}`
-    : isSymlink(rl) ? `${c.green}symlink${c.reset}` : `${c.yellow}real dir (expected a symlink)${c.reset}`;
-  log(`\n${c.bold}Shared references${c.reset}  ${rl}  ${rlState}`);
 }
 
 // Health check for the harness itself. Not single-purpose: add a new check here
@@ -624,7 +600,7 @@ function cmdDoctor() {
   log(`${c.bold}Doctor${c.reset}`);
   let failures = 0;
 
-  log(`\n${c.bold}Cross-references (references/ + installed-location link resolution)${c.reset}`);
+  log(`\n${c.bold}Links (installed-location resolution)${c.reset}`);
   try {
     execFileSync('node', [path.join(ROOT, 'scripts/bin/misc/check-references.mjs')], { stdio: 'inherit' });
   } catch {
@@ -633,7 +609,6 @@ function cmdDoctor() {
 
   log(`\n${c.bold}Installation${c.reset}`);
   failures += checkSymlink('CLAUDE.md', CONFIG_PATH, path.join(ROOT, 'AGENTS.global.md'));
-  failures += checkSymlink('references/', referencesLinkPath(), REFERENCES_DIR);
 
   const { skills } = loadJson('config/skills.json');
   for (const skill of skills) {
@@ -710,7 +685,6 @@ function cmdDestroy() {
 
   log(`\n${c.bold}Global config${c.reset}`);
   removeConfigSymlink(CONFIG_PATH);
-  unlinkIfSymlink(referencesLinkPath());
 
   unlinkInstructions();
 

@@ -15,8 +15,6 @@ config/vendors.json
 !extended/**
 !skills
 !skills/**
-!references
-!references/**
 !AGENTS.global.md
 !README.md
 !LICENSE.md
