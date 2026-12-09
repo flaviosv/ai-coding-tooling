@@ -23,7 +23,7 @@ mutating command with `--dry-run` first.
 | `add <skill> [--source <s>] [--local]` | Install one skill; registers it in `skills.json` if new |
 | `delete <skill>` | Uninstall + deregister a skill (keeps `extended/<skill>/`; remove it with `unoverride`) |
 | `destroy` | Undo `setup` — remove config, uninstall skills |
-| `doctor` | Health check: cross-references, installed-location link resolution, no skill/extended/reference file links root `CLAUDE.md`/`AGENTS.global.md` by name, symlinks, skill installs, vendor links, `config/hooks.json` hooks installed |
+| `doctor` | Health check: cross-references, installed-location link resolution, no skill/extended/reference file links root `AGENTS.md`/`AGENTS.global.md` by name, symlinks, skill installs, vendor links, `config/hooks.json` hooks installed |
 | `help` | Show usage |
 | `hooks` | Sync `config/hooks.json` into `settings.json` (run automatically by `setup`) |
 | `link` | Symlink third-party skills and `AGENTS.global.md` (as the folder's instruction file) into the extra agent folders in `config/vendors.json` (skills also by `setup` and `add`; `delete`/`destroy` remove the links) |
@@ -43,6 +43,12 @@ mutating command with `--dry-run` first.
 | `--force` | `statusline` | Overwrite the existing status line script |
 | `--local` | `add` | Install into `.claude/skills/` instead of the global skills dir |
 | `--source <s>` | `add` | Set the source for a new skill: `local` · `tech-leads-club` · `matt-pocock` |
+
+## Maintaining the CLI
+
+- Modify `scripts/bin/fs-harness.mjs` only when the scope of actions it performs actually changes — not for style, cleanup, or speculative improvements.
+- `doctor` is the harness's general health check, not a single-purpose command: it validates the cross-reference rules, the instruction and skill symlinks and installs, vendor links, and hooks. When a new class of invariant needs checking (a new symlink, a new install rule, another cross-reference contract), add it as another `doctor` check rather than a separate one-off script.
+- Update this file in the same change whenever a command, flag, or gotcha changes.
 
 ## Gotchas
 

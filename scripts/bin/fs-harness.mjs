@@ -618,8 +618,8 @@ function cmdList() {
 
 // Health check for the harness itself. Not single-purpose: add a new check here
 // whenever a new harness invariant needs validating (another symlink, another
-// install rule, another cross-reference contract) — see CLAUDE.md's fs-harness
-// doctor note. Exits non-zero if anything fails.
+// install rule, another cross-reference contract) — see docs/cli.md's
+// "Maintaining the CLI". Exits non-zero if anything fails.
 function cmdDoctor() {
   log(`${c.bold}Doctor${c.reset}`);
   let failures = 0;

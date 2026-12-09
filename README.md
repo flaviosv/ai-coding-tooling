@@ -44,7 +44,7 @@ fs-harness setup
 One command bootstraps everything:
 
 - **Global:** symlinks `AGENTS.global.md` to Claude Code's global config, installs every skill by source (project skills via symlink; Tech Leads Club / Matt Pocock via `npx`), applies all `extended/` overrides, installs any `personal/` skills, and syncs `config/hooks.json` into `settings.json` (`scripts/hooks/` — see `docs/cli.md`).
-- **Project-local:** this repo's own instructions (`CLAUDE.md`) are tracked directly in the repo — no setup step needed to see them.
+- **Project-local:** this repo's own instructions (`AGENTS.md`) are tracked directly in the repo — no setup step needed to see them.
 
 It refuses to overwrite an existing global config. To reverse everything `setup` did (remove the global config symlink, uninstall the skills it installed), run `fs-harness destroy`.
 
