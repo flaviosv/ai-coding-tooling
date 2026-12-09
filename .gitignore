@@ -1,15 +1,6 @@
 *
 
 !.gitignore
-# .claude/ holds Claude Code's own project-scoped runtime state (settings.local.json,
-# session/scheduler lock files, etc.) alongside this repo's tracked skill-install
-# metadata — allow only the known tracked content, not the whole directory, so new
-# runtime droppings stay ignored by default instead of needing a rule each time one appears.
-!.claude
-.claude/*
-!.claude/.skill-lock.json
-!.claude/skills
-!.claude/skills/**
 !CLAUDE.md
 !assets
 !assets/**
