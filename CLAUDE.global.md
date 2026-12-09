@@ -37,26 +37,6 @@ Decide per claim, not by keyword match. Stable, foundational behavior (well-esta
 
 ---
 
-## Session Start — Project Context
-
-The `docs/codebase/` directory may contain context files about the project . Read a file only if it exists at the path shown below and only when it's relevant to the current task. If `docs/codebase/` is absent, do not look in other folders
-
-| File | Contents | When to load |
-|------|----------|--------------|
-| `docs/codebase/ARCHITECTURE.md` | System layers, data flow, components, patterns | Writing, modifying, or reviewing code |
-| `docs/codebase/CONCERNS.md` | Risk snapshot: tech debt, fragile areas, security/perf/scaling limits | Estimating risk or touching fragile areas |
-| `docs/codebase/CONVENTIONS.md` | Naming, code style, error handling, documentation pattern | Writing or reviewing code |
-| `docs/codebase/INTEGRATIONS.md` | External services, APIs, webhooks, background jobs | Working with integrations or jobs |
-| `docs/codebase/PIPELINE.md` | CI/CD stages, deployment strategy, environment promotion | Tasks involving CI/CD, deployment, or infrastructure |
-| `docs/codebase/PROJECT.md` | Project overview, vision, goals, target users, scope | Understanding what the project is and who it's for |
-| `docs/codebase/STACK.md` | Tech stack, key libraries, commands, env config | Understanding the project, choosing libraries, onboarding |
-| `docs/codebase/STRUCTURE.md` | Directory layout, module organization, monorepo package map | Navigating the codebase, locating where things live |
-| `docs/codebase/TESTING.md` | Test frameworks, coverage matrix, gate-check commands | Writing or reviewing tests |
-
-Project **vision/goals** live in `docs/codebase/PROJECT.md`. The `docs/codebase/` set is **open-ended** — also load any additional context files it contains.
-
----
-
 ## Skill Extensions
 
 Whenever you load a skill's `SKILL.md`, check whether a `SKILL.extended.md` file exists in the same directory. If it does, read it immediately after `SKILL.md` before acting on the skill. The extension file augments — never replaces — the base skill.

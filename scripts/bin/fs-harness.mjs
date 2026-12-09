@@ -103,8 +103,7 @@ function ensureDir(p) {
 
 // CLAUDE.global.md references shared docs as ~/.claude/references/<name>.md — a plain
 // absolute path, since CLAUDE.md has no "own directory" to resolve relative to.
-// references/ is CLAUDE.md-only; skills keep what they link inside their own directory —
-// see docs/codebase/ARCHITECTURE.md.
+// references/ is CLAUDE.md-only; skills keep what they link inside their own directory.
 export function referencesLinkPath() {
   return path.join(path.dirname(SKILLS_DIR), 'references');
 }

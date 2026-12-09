@@ -120,3 +120,10 @@
 - **Trade-off**: A generated skill's `references/` files and `SKILL.md` no longer get authored-time guidance on lean formatting (no filler phrases, output structure, naming convention for tech-specific reference files) — only whatever the parent `skill-architect` SKILL.md itself already covers. This overlay's own guardrail-design and validator content is unaffected. AD-012 and AD-016 (2.2b naming-example wording) and AD-015 (the renumbering and frontmatter wording they produced) are superseded by this entry.
 - **Date**: 2026-09-14
 - **Status**: active
+
+### AD-018
+- **Decision**: "Keep links inside the skill" no longer lists `docs/codebase/` among the files a skill may work on as its subject.
+- **Reason**: User decision: `docs/codebase/` and its generator skill were removed from the harness, so the overlay must not name that folder.
+- **Trade-off**: A skill that reads or writes a target project's `docs/codebase/` is still not a dependency under the rule; the example is simply no longer spelled out.
+- **Date**: 2026-12-09
+- **Status**: active

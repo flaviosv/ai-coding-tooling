@@ -111,7 +111,7 @@ For each guardrail, simulate its failure path (precondition fails, gate declined
 
 ### Inject into Phase 2 (Architecture) — after 2.2 Plan the Folder Structure (following 2.2a)
 
-**Keep links inside the skill** — a skill links only files within its own directory (its `references/`, `scripts/`, or `../SKILL.md` from a reference file). It never links, loads, or defers its instructions to anything outside that directory — not `CLAUDE.md`, `CLAUDE.global.md`, the repo's `references/`, `docs/`, or another skill's files — and naming an outside file as the source of a rule counts as depending on it: state the rule inline instead. Files the skill works *on* as its subject (reading or writing a target project's `CLAUDE.md` or `docs/codebase/`, reviewing a PR) are not dependencies. Phase 4's `links_inside_skill` check (below) catches a violation of this rule mechanically.
+**Keep links inside the skill** — a skill links only files within its own directory (its `references/`, `scripts/`, or `../SKILL.md` from a reference file). It never links, loads, or defers its instructions to anything outside that directory — not `CLAUDE.md`, `CLAUDE.global.md`, the repo's `references/`, `docs/`, or another skill's files — and naming an outside file as the source of a rule counts as depending on it: state the rule inline instead. Files the skill works *on* as its subject (reading or writing a target project's `CLAUDE.md`, reviewing a PR) are not dependencies. Phase 4's `links_inside_skill` check (below) catches a violation of this rule mechanically.
 
 ### Inject into Phase 4 (Validate) — replace the script in 4.1 Structural Validation
 
