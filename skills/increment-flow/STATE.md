@@ -253,3 +253,10 @@
 - **Trade-off**: The extension's full text enters context on every increment-flow use in a repo that has one, even for a quick question.
 - **Date**: 2026-11-27
 - **Status**: active
+
+### AD-037
+- **Decision**: A new lifecycle event, `ic-closing`, fires as the first step of closing an increment, before the commit check, the PR and `ic-close`. It only warns the extension that the increment is about to close; what that triggers (SysManager: updating the internal documentation in Outline) is the extension's. When the extension reports something still pending, the close stops there and the increment stays `In Progress`. The context passed to events now includes the commit range against the research branch.
+- **Reason**: User's request: before an increment closes, work such as keeping the wiki documentation current must be required, and the core must stay agnostic about what that work is.
+- **Trade-off**: An extension can now hold a close indefinitely; the skill trusts it to report pending only for work the user can finish. Without an extension the event is a no-op, as every other.
+- **Date**: 2026-12-01
+- **Status**: active

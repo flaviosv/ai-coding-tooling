@@ -4,7 +4,7 @@ description: Gerencia pesquisas e funcionalidades em incrementos numerados sob d
 license: CC-BY-4.0
 metadata:
   author: flaviostudart@gmail.com
-  version: 2.0.1
+  version: 2.1.0
 ---
 
 # Increment Flow
@@ -236,6 +236,8 @@ Nothing an increment produces is pushed to the research branch. The **research b
 
 ### Close an increment
 
+**First, fire `ic-closing`** (see Extensions), before step 1. It warns the extension that the increment is about to close, so it does what must happen before that. If the extension reports anything still pending, stop here: the increment stays `In Progress`, no PR is opened, and the reply says what is pending. Resume the close at this point once it is done.
+
 1. **Check the work is committed.** `git status --short` must show nothing the increment changed or produced: code, tests, docs outside the research and, when the research is versioned, its folder and files. Anything uncommitted: stop, tell the user what is pending, and leave the increment `In Progress` until it is committed. A research kept out of git is exempt for its own folder; the changes outside it still count.
 2. **Merge the research branch in, push the branch and open the PR** (see The increment branch):
    - An increment branch with no commit ahead of the research branch has nothing to deliver: remove the worktree (step 7), delete the branch and open no PR.
@@ -272,12 +274,13 @@ An **extension** is a skill that connects this flow to the tools of one environm
 | `ic-open` | Open an increment, step 3, before the branch exists | supply the increment branch name; link the increment to outside work |
 | `plan-updated` | every saved change to an increment's `plan.md` | sync it outside |
 | `plan-approved` | the user approves an increment's `plan.md` | act on the approved plan |
+| `ic-closing` | Close an increment, before step 1 | do what must happen before the increment closes; report anything still pending, which holds the close |
 | `pr-opened` | Close an increment, step 2, once the PR is confirmed active | act on the PR |
 | `ic-close` | Close an increment, after step 3 | close outside work |
 
-**Pass the context** each event needs: the research folder, the increment folder and number, the slug, the document's path, the branch, the PR id and URL. The extension keeps its own files and state; the skill never edits them.
+**Pass the context** each event needs: the research folder, the increment folder and number, the slug, the document's path, the branch, the commit range against the research branch, the PR id and URL. The extension keeps its own files and state; the skill never edits them.
 
-**Failures.** An extension step that fails (login, network, permission) is reported and retried at its next event or when the research is resumed; it never blocks the research's own files. The exception is a value this skill needs to go on, such as the increment branch name: stop and ask.
+**Failures.** An extension step that fails (login, network, permission) is reported and retried at its next event or when the research is resumed; it never blocks the research's own files. The exceptions are a value this skill needs to go on, such as the increment branch name, and `ic-closing`: stop, and leave the increment `In Progress` until the extension's step succeeds.
 
 ### Log progress
 
@@ -292,7 +295,7 @@ Trigger: inside an increment, a decision is made, a task finishes, something cha
 
 ### Where was I
 
-Read `pending.md` and the section of the latest increment in `progress.md`, and report, briefly: the increment `In Progress`, then items in a working status with their increment, then `Open` items whose dependencies are all `Done`, then blocked items with what blocks them. Recommend the next one. Items in side tables are left out; mention only how many each holds.
+Read `pending.md` and the section of the latest increment in `progress.md`, and report, briefly: the increment `In Progress` (and, when its close is held at `ic-closing`, what the extension reported pending), then items in a working status with their increment, then `Open` items whose dependencies are all `Done`, then blocked items with what blocks them. Recommend the next one. Items in side tables are left out; mention only how many each holds.
 
 ## Examples
 
