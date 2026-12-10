@@ -4,7 +4,7 @@ description: 'Runs code work through one delivery flow: a Feature (own branch fr
 license: CC-BY-4.0
 metadata:
   author: flaviostudart@gmail.com
-  version: 4.1.0
+  version: 4.2.0
 ---
 
 # Code
@@ -258,7 +258,7 @@ Goal: <goal>
 
 ### Branches and worktrees
 
-Three levels: the default branch, the Feature (or Task) branch cut from it, and the slice branches cut from that one. Work moves up a level only through a pull request, and **the user merges every PR; the agent never does**. This skill is the go-ahead to push Feature, Task and slice branches and to open their PRs, never to push the default branch.
+Three levels: the default branch, the Feature (or Task) branch cut from it, and the slice branches cut from that one. Work moves up a level only through a pull request, and **the user merges every PR; the agent never does**. This skill is the go-ahead to push Feature, Task and slice branches, to open their PRs and to delete a merged slice branch, never to push the default branch.
 
 - **Default branch:** `git symbolic-ref --short refs/remotes/origin/HEAD` without `origin/`, unless the repository's instructions name another.
 - **Feature branch:** the one in the `Branch:` line of the Feature's `AGENTS.md`. Feature files (design, pending, progress, `AGENTS.md`, an extension's own) are committed and pushed to it directly; code reaches it only through slice PRs, except in a single-slice Feature and for the fixes of a judge pass before the final PR. While a slice is open or its PR waits, Feature files are edited, numbered (`pending.py next`), committed and pushed in its worktree only, so the PR never conflicts with the Feature branch.
@@ -269,6 +269,7 @@ Three levels: the default branch, the Feature (or Task) branch cut from it, and 
 - **Method files:** removing a worktree deletes what git ignores in it, so `tlc-spec-lean`'s files that must last never live only there. Its decision log `.specs/STATE.md`: when the repository tracks it, commit it with the work; otherwise read and write it in the original checkout, with `.specs/` appended to `$(git rev-parse --git-common-dir)/info/exclude`. Hand the method that path.
 - **Local Feature:** one kept out of git is absent from the worktrees and stays at its path in the original checkout, the only place it is edited.
 - **Lifetime:** a worktree stays until its PR is merged. Then remove it: `git -C <worktree-path> status --short` is empty and its `HEAD` is the merged PR's head (`gh pr view <branch> --json headRefOid`, or `lastMergeSourceCommit` in `az repos pr show`; on a host without PRs, nothing is unpushed); `git worktree remove <worktree-path>`, never with `--force`, then `git worktree prune`. A worktree that will not come out is not forced: say what blocks it.
+- **Slice branch removal:** once a slice's PR is merged and its worktree removed, delete the slice branch, local and remote; Feature and Task branches stay. `<head>` is the merged PR's head, as in Lifetime. Local: `git branch -D <branch>`, only when `git rev-parse <branch>` is `<head>` (`-d` refuses a squash merge). Remote: when `git ls-remote origin refs/heads/<branch>` still lists it (a host may delete it on merge), `git push --force-with-lease=<branch>:<head> origin :<branch>`, which refuses if anything was pushed since. On a host without PRs, `<head>` is the local branch's tip, and both go only when `git merge-base --is-ancestor <branch> origin/<target>` succeeds after a fetch (the local target when there is no remote). A branch that fails a check or a delete is kept: say which and why.
 - **Resumed:** find the worktree with `git worktree list` and move into it before touching anything. If it is gone but the branch exists, recreate it with `git worktree add <worktree-path> <branch>`. If work landed outside its branch, say so and ask before moving it.
 - **Started before 4.0.0:** a Feature whose `Branch:` is the default branch sends its slice PRs straight to it, keeps its files in the slice branches and has no final PR.
 
@@ -294,7 +295,7 @@ The judge pass has run on the work being closed. **Then fire `slice-closing`** (
 5. Feed the learning back: update the affected decision or evidence in the Feature's `design.md` and point to the slice folder. A change to `design.md` fires `design-updated`.
 6. If the Feature is local (not versioned), check that nothing the slice changed outside the Feature folder cites the Feature, its paths or its item numbers.
 7. Commit and push what steps 3 to 6 changed, so the PR carries it.
-8. **Wait for the user's evaluation** (a slice worked on the Feature branch itself goes straight to Close a Feature). Report the PR and stop. Changes asked in review go to the same worktree, branch and PR. Once told it is merged, or finding it so on resume: remove the worktree (see Lifetime), bring the Feature worktree up to date, fire `slice-merged`, then open the next slice, or deliver the Feature when it was the last.
+8. **Wait for the user's evaluation** (a slice worked on the Feature branch itself goes straight to Close a Feature). Report the PR and stop. Changes asked in review go to the same worktree, branch and PR. Once told it is merged, or finding it so on resume: remove the worktree and the slice branch (see Lifetime and Slice branch removal), bring the Feature worktree up to date, fire `slice-merged`, then open the next slice, or deliver the Feature when it was the last.
 
 ### Close a Feature
 
@@ -318,10 +319,10 @@ A Task's `plan.md` and `review.md` live in the original checkout, at `.specs/fea
 5. The Task's slices are the `### S<n>` headings of its plan; with no plan, the whole change is one. Fire `slices-planned` once the plan is approved, or before the build when there is none. `S2` is slice `002`.
 6. Build and deliver:
    - **One slice:** fire `slice-start`, build on the Task branch, run the judge pass, then fire `slice-done`.
-   - **Several:** one at a time. Fire `slice-start`; cut the slice branch from the Task branch in its own worktree; build that slice only; run the judge pass; deliver it as in Close a slice, steps 1 and 2, with the Task branch as target; fire `slice-done`; wait for the user to merge it, then remove its worktree (see Lifetime), fire `slice-merged` and bring the Task worktree up to date. The method's review and fix pass run once, on the Task branch, after the last merge, followed by a judge pass on the Task's whole diff.
+   - **Several:** one at a time. Fire `slice-start`; cut the slice branch from the Task branch in its own worktree; build that slice only; run the judge pass; deliver it as in Close a slice, steps 1 and 2, with the Task branch as target; fire `slice-done`; wait for the user to merge it, then remove its worktree and branch (see Lifetime and Slice branch removal), fire `slice-merged` and bring the Task worktree up to date. The method's review and fix pass run once, on the Task branch, after the last merge, followed by a judge pass on the Task's whole diff.
 7. Open the PR from the Task branch to the default branch as in Close a slice, steps 1 and 2, and fire `pr-opened`. Once it is merged (told, or found on resume), fire `task-close` and remove the worktree (see Lifetime).
 
-**Resuming a Task:** find it with `git worktree list` and `git config --get-regexp codebase`; its slices are in its plan, their state in the branches and PRs.
+**Resuming a Task:** find it with `git worktree list` and `git config --get-regexp codebase`; its slices are in its plan, their state in the PRs into the Task branch and in the slice branches not yet removed.
 
 **Repository rules win.** Where the repository's instructions deliver another way (commit straight to a branch, no PR), follow them: skip the branches, worktrees and PRs they rule out (never the judge pass), and fire `task-close` once the change is where they send it.
 
@@ -368,13 +369,13 @@ Trigger: inside a slice, a decision is made, a task finishes, something changes,
 
 ### Where was I
 
-First bring the Feature worktree up to date and look for waiting work: `git worktree list`, `gh pr list --base <feature-branch> --state all` and `gh pr list --head <feature-branch> --state all` (or `az repos pr list --target-branch|--source-branch <feature-branch> --status all`). A slice with a branch or an unmerged PR is not `Open`, whatever the Feature branch's table says. A PR found merged since: fire the event it owes (`slice-merged`, `feature-close`). Then read `pending.md` and the section of the latest slice in `progress.md`, from that slice's worktree while it waits, and report, briefly: any PR waiting for the user, the slice `In Progress` (and, when its close is held at `slice-closing`, what the extension reported pending), then items in a working status with their slice, then `Open` items whose dependencies are all `Done`, then blocked items with what blocks them. Recommend the next one. Items in side tables are left out; mention only how many each holds.
+First bring the Feature worktree up to date and look for waiting work: `git worktree list`, `gh pr list --base <feature-branch> --state all` and `gh pr list --head <feature-branch> --state all` (or `az repos pr list --target-branch|--source-branch <feature-branch> --status all`). A slice with a branch or an unmerged PR is not `Open`, whatever the Feature branch's table says. A PR found merged since: do the cleanup it owes (see Lifetime and Slice branch removal) and fire its event (`slice-merged`, `feature-close`). Then read `pending.md` and the section of the latest slice in `progress.md`, from that slice's worktree while it waits, and report, briefly: any PR waiting for the user, the slice `In Progress` (and, when its close is held at `slice-closing`, what the extension reported pending), then items in a working status with their slice, then `Open` items whose dependencies are all `Done`, then blocked items with what blocks them. Recommend the next one. Items in side tables are left out; mention only how many each holds.
 
 ## Examples
 
 **Start.** User: "start a new Feature on the billing retry redesign". Actions: no `docs/features/billing-retry-redesign/`; no pt-BR signal, so en-US; `feature-start` with no extension is skipped; ask whether to push, user says yes; create `feature/billing-retry-redesign` from `main` in `.worktrees/billing-retry-redesign`; write `pending.md`, `progress.md` and `AGENTS.md` there; `check` prints `ok`; commit and push; offer the design.
 
-**Next slice.** User: "I merged the PR for slice 1". Actions: confirm it is merged, pull the Feature worktree, `slice-merged`; slice 002 is next: `slice-start`, `feature/billing-retry-redesign_002` from the Feature branch in its own worktree, load `tlc-spec-lean`, build, judge pass and fixes, close the slice, open its PR to the Feature branch and wait.
+**Next slice.** User: "I merged the PR for slice 1". Actions: confirm it is merged, remove its worktree and branch, pull the Feature worktree, `slice-merged`; slice 002 is next: `slice-start`, `feature/billing-retry-redesign_002` from the Feature branch in its own worktree, load `tlc-spec-lean`, build, judge pass and fixes, close the slice, open its PR to the Feature branch and wait.
 
 **Add with ambiguity.** User: "add a pending item: drop the legacy webhook". Context shows work in both `docs/features/billing-retry-redesign/` and `docs/features/tests-suite/`, and the request names neither. Actions: stop and ask which Feature. After the answer, `next` gives `item=7`; append row 7 and section `## 7 — Drop the legacy webhook`; `check`.
 

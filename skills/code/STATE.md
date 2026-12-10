@@ -316,3 +316,10 @@
 - **Trade-off**: At least two more sub-agent runs per delivery whenever there are findings, and a second pass over work already judged on the final PR. Pre-existing fixes widen a slice's diff. A new version of `the-judge` that renumbers its steps would need the brief updated.
 - **Date**: 2026-12-10
 - **Status**: active
+
+### AD-046
+- **Decision**: Once a slice's PR is merged, its branch is deleted along with its worktree, local and remote; Feature and Task branches stay. Local needs `-D` behind a check that the tip is the merged head; remote is deleted with `--force-with-lease` on that head. A branch that fails a check is kept and reported.
+- **Reason**: The user asked to delete both; only the worktree was removed, so slice branches piled up. `-d` refuses a squash merge, and the lease keeps commits pushed after the merge.
+- **Trade-off**: A merged slice leaves no branch to inspect; its PR is the record. On a host without PRs a squash-merged branch is kept, since the merge cannot be proven.
+- **Date**: 2026-12-10
+- **Status**: active
