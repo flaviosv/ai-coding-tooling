@@ -309,3 +309,10 @@
 - **Trade-off**: Merge detection relies on the user saying so or on the check at resume.
 - **Date**: 2026-12-10
 - **Status**: active
+
+### AD-045
+- **Decision**: After the implementation and `tlc-spec-lean`'s own review, a judge pass runs `the-judge` in a fresh sub-agent over the local diff, posting nothing; every finding is fixed (nits and pre-existing included) and confirmed by a further round before any PR exists, drafts included; only the user can waive one. Nits left by the third round are fixed and proven without a fourth; a blocker or should-fix left there goes to the user. It precedes every delivery: each slice, a Task, and the final PR. Supersedes the draft-PR allowance of earlier entries.
+- **Reason**: The user asked to run `the-judge` without sending anything to GitHub and to fix all findings before the PR is opened. The caller's brief gives the local mode, so the vendor skill is not changed.
+- **Trade-off**: At least two more sub-agent runs per delivery whenever there are findings, and a second pass over work already judged on the final PR. Pre-existing fixes widen a slice's diff. A new version of `the-judge` that renumbers its steps would need the brief updated.
+- **Date**: 2026-12-10
+- **Status**: active

@@ -4,7 +4,7 @@ description: 'Runs code work through one delivery flow: a Feature (own branch fr
 license: CC-BY-4.0
 metadata:
   author: flaviostudart@gmail.com
-  version: 4.0.0
+  version: 4.1.0
 ---
 
 # Code
@@ -233,12 +233,35 @@ The slice's goal (its row in the slices table and the items it works) is the con
 
 When a stop is warranted: one message, the decision named, the options, a recommendation; group independent questions into the same message; keep working on whatever the question does not block; resume on the answer. Log the answer as a `decision` (see Log progress).
 
+### The judge pass
+
+Once the implementation is done and `tlc-spec-lean` has finished (its review and fix pass), `the-judge` reviews the work locally and every finding is fixed. **All findings are fixed before the PR is opened:** until then there is no PR, not even a draft, no `slice-closing` and no `slice-done`.
+
+1. **Commit first.** The range is `<base>...HEAD`, where `<base>` is the branch the work will be delivered to (`origin/<base>` after `git fetch`, else the local one).
+2. **A fresh sub-agent judges,** one that wrote none of the code (no sub-agents available: do it yourself, as written). Hand it the worktree path, the range, the goal of the work and this brief:
+
+```text
+Load the the-judge skill and review `git diff <base>...HEAD` in <worktree> in local mode: nothing is sent to GitHub or any other host.
+- No gh or az command, no findings.json, no gate and no posting: skip Steps 5 to 7.
+- Step 0 takes the diff and file list from git, and takes the intent from the goal below and the commit messages instead of a PR title and body.
+- Step 1 pipes the same git diff into scripts/scan_bypasses.py. Steps 2 to 4 apply as written.
+- No nit cap: return every finding that survives verification, pre-existing ones included, each with id, severity, file:line, claim, evidence and suggested fix. Then the checks you ran.
+- Change no file.
+Goal: <goal>
+```
+
+3. **Fix every finding,** whatever its severity: blocker, should-fix, nit and pre-existing (each pre-existing fix in its own commit, named in the PR body). A finding that asks for proof gets the proof, such as a test. None is dropped, deferred or turned into a follow-up on your own: one you think is wrong, or whose fix is the user's decision, goes to the user with your evidence, and only their answer closes it. Then run again what proved the work, and commit.
+4. **Confirm with another round:** a fresh sub-agent, the same brief plus the previous findings and what was done about each, under the skill's Convergence Contract, except that whatever the fixes introduced is reported at any severity. Fix and repeat until a round leaves nothing open, three rounds at most; skip it when round 1 found nothing. What the third round leaves is fixed too, each fix proven by a test or check, with no fourth round and no follow-up. A blocker or should-fix still open at that point also goes to the user before any PR, because the loop is not converging; so does anything you cannot fix.
+5. Report it: how many findings and what fixed them, and any the user waived. The PR body carries the same line.
+
+`the-judge` not installed: say so and stop; never skip the pass or review in its place.
+
 ### Branches and worktrees
 
 Three levels: the default branch, the Feature (or Task) branch cut from it, and the slice branches cut from that one. Work moves up a level only through a pull request, and **the user merges every PR; the agent never does**. This skill is the go-ahead to push Feature, Task and slice branches and to open their PRs, never to push the default branch.
 
 - **Default branch:** `git symbolic-ref --short refs/remotes/origin/HEAD` without `origin/`, unless the repository's instructions name another.
-- **Feature branch:** the one in the `Branch:` line of the Feature's `AGENTS.md`. Feature files (design, pending, progress, `AGENTS.md`, an extension's own) are committed and pushed to it directly; code reaches it only through slice PRs, except in a single-slice Feature. While a slice is open or its PR waits, Feature files are edited, numbered (`pending.py next`), committed and pushed in its worktree only, so the PR never conflicts with the Feature branch.
+- **Feature branch:** the one in the `Branch:` line of the Feature's `AGENTS.md`. Feature files (design, pending, progress, `AGENTS.md`, an extension's own) are committed and pushed to it directly; code reaches it only through slice PRs, except in a single-slice Feature and for the fixes of a judge pass before the final PR. While a slice is open or its PR waits, Feature files are edited, numbered (`pending.py next`), committed and pushed in its worktree only, so the PR never conflicts with the Feature branch.
 - **Slice branch:** the name supplied at `slice-start`, else `<parent-branch>_<NNN>`. The PR target of a Feature slice is always the `Branch:` line, never derived from the name. An extension that must supply a name and cannot (its tracker failed): stop and ask; never fall back silently.
 - **Worktree path:** always `<repo-root>/.worktrees/<name>`, where `<name>` is the branch name without its type prefix (the first segment up to `/`) and with every remaining `/` replaced by `-` (`feature/billing_003` → `.worktrees/billing_003`); `<repo-root>` is the original checkout's top level (`git rev-parse --show-toplevel` outside any worktree). Never create it anywhere else. Before the first `git worktree add` make sure the folder is ignored: if `git check-ignore -q .worktrees` fails, append `.worktrees/` to `$(git rev-parse --git-common-dir)/info/exclude`.
 - **Create:** `git fetch origin <base>`, then `git worktree add -b <branch> <worktree-path> origin/<base>` (the local base when there is no remote). Push a Feature or Task branch right away (`git push -u origin <branch>`): slice PRs need it. Uncommitted changes of the original checkout do not follow: when the work needs them, stop and ask.
@@ -251,14 +274,14 @@ Three levels: the default branch, the Feature (or Task) branch cut from it, and 
 
 ### Close a slice
 
-**First, fire `slice-closing`** (see Extensions), before step 1. It warns the extension that the slice is about to close, so it does what must happen before that. If the extension reports anything still pending, stop here: the slice stays `In Progress`, no PR is opened, and the reply says what is pending. Resume the close at this point once it is done.
+The judge pass has run on the work being closed. **Then fire `slice-closing`** (see Extensions), before step 1. It warns the extension that the slice is about to close, so it does what must happen before that. If the extension reports anything still pending, stop here: the slice stays `In Progress`, no PR is opened, and the reply says what is pending. Resume the close at this point once it is done.
 
 1. **Check the work is committed.** `git status --short` must show nothing the slice changed or produced: code, tests, docs outside the Feature and, when the Feature is versioned, its folder and files. Anything uncommitted: stop, tell the user what is pending, and leave the slice `In Progress` until it is committed. A Feature kept out of git is exempt for its own folder; the changes outside it still count.
 2. **Merge the target branch in, push and open the PR** (a slice worked on the Feature branch itself skips this step: its work goes in the PR to the default branch):
    - A branch with no commit ahead of its target has nothing to deliver: open no PR, close its items and set it `Done` (step 3, with its `slice-done`), remove the worktree and delete the branch.
-   - **Merge before opening the PR.** In the worktree, `git fetch origin <target>`, then `git merge origin/<target> -m "chore: merge <target> into <branch>"` (the local target when it has no remote). Resolve every conflict in this branch, keeping what both sides intended, and commit the merge there; never rebase and never touch the target. Then run what proved the work, plus `pending.py check` when `pending.md` or `progress.md` changed on either side, and fix what the merge broke. A conflict only the user can settle follows Work a slice: stop and ask, open no PR. A failed fetch is handled as a failed push below.
+   - **Merge before opening the PR.** In the worktree, `git fetch origin <target>`, then `git merge origin/<target> -m "chore: merge <target> into <branch>"` (the local target when it has no remote). Resolve every conflict in this branch, keeping what both sides intended, and commit the merge there; never rebase and never touch the target. Then run what proved the work, plus `pending.py check` when `pending.md` or `progress.md` changed on either side, and fix what the merge broke. A merge that needed conflict resolution or fixes in code goes through the judge pass again. A conflict only the user can settle follows Work a slice: stop and ask, open no PR. A failed fetch is handled as a failed push below.
    - `git push -u origin <branch>`, then open one PR from it to the target, **with no assignee and no reviewer**: never pass `--assignee`, `--reviewer` or `--reviewers`, nor assign it to anyone. If a PR for that branch already exists, reuse it and push the new commits.
-   - **Draft is allowed only while the work is in progress.** A PR may be opened as a draft earlier, but a PR left at close must be active.
+   - **The PR is opened only now,** never earlier as a draft, and it is active. A draft that already exists for the branch is made active here.
    - The host comes from `python3 <this skill>/scripts/host.py`: `github`, `ado` or `other`.
    - GitHub remote: `gh pr create --base <target> --head <branch> --title … --body …` (no `--draft`). An existing draft PR: `gh pr ready <branch>`.
    - Azure DevOps remote: `az repos pr create --source-branch <branch> --target-branch <target> --title … --description …` (no `--draft`). An existing draft PR: `az repos pr update --id <id> --draft false`.
@@ -278,7 +301,7 @@ Three levels: the default branch, the Feature (or Task) branch cut from it, and 
 Trigger: the last slice's PR is merged, or the only slice, built on the Feature branch, is closed.
 
 1. Every slice is `Done` and the items table holds nothing but `Declined` items; side tables do not count. Otherwise say what is left and ask whether it becomes a slice or is parked.
-2. In the Feature worktree, merge the default branch in and push, as in Close a slice, step 2.
+2. In the Feature worktree, merge the default branch in, run the judge pass on the Feature's whole diff (not again when its only slice was built on this branch and already judged), and push, as in Close a slice, step 2.
 3. Open one PR from the Feature branch to the default branch under the same rules, then fire `pr-opened`.
 4. Report the PR and stop. Once it is merged (told, or found on resume), fire `feature-close` and remove the Feature worktree (see Lifetime).
 
@@ -294,13 +317,13 @@ A Task's `plan.md` and `review.md` live in the original checkout, at `.specs/fea
 4. **A bug is reproduced first** by a test that fails, then fixed. When no test can reproduce it, say so with how the fix was proven instead.
 5. The Task's slices are the `### S<n>` headings of its plan; with no plan, the whole change is one. Fire `slices-planned` once the plan is approved, or before the build when there is none. `S2` is slice `002`.
 6. Build and deliver:
-   - **One slice:** fire `slice-start`, build on the Task branch, and fire `slice-done` once it is committed and reviewed.
-   - **Several:** one at a time. Fire `slice-start`; cut the slice branch from the Task branch in its own worktree; build that slice only; deliver it as in Close a slice, steps 1 and 2, with the Task branch as target; fire `slice-done`; wait for the user to merge it, then remove its worktree (see Lifetime), fire `slice-merged` and bring the Task worktree up to date. The method's review and fix pass run once, on the Task branch, after the last merge.
+   - **One slice:** fire `slice-start`, build on the Task branch, run the judge pass, then fire `slice-done`.
+   - **Several:** one at a time. Fire `slice-start`; cut the slice branch from the Task branch in its own worktree; build that slice only; run the judge pass; deliver it as in Close a slice, steps 1 and 2, with the Task branch as target; fire `slice-done`; wait for the user to merge it, then remove its worktree (see Lifetime), fire `slice-merged` and bring the Task worktree up to date. The method's review and fix pass run once, on the Task branch, after the last merge, followed by a judge pass on the Task's whole diff.
 7. Open the PR from the Task branch to the default branch as in Close a slice, steps 1 and 2, and fire `pr-opened`. Once it is merged (told, or found on resume), fire `task-close` and remove the worktree (see Lifetime).
 
 **Resuming a Task:** find it with `git worktree list` and `git config --get-regexp codebase`; its slices are in its plan, their state in the branches and PRs.
 
-**Repository rules win.** Where the repository's instructions deliver another way (commit straight to a branch, no PR), follow them: skip the branches, worktrees and PRs they rule out, and fire `task-close` once the change is where they send it.
+**Repository rules win.** Where the repository's instructions deliver another way (commit straight to a branch, no PR), follow them: skip the branches, worktrees and PRs they rule out (never the judge pass), and fire `task-close` once the change is where they send it.
 
 ### Extensions
 
@@ -351,7 +374,7 @@ First bring the Feature worktree up to date and look for waiting work: `git work
 
 **Start.** User: "start a new Feature on the billing retry redesign". Actions: no `docs/features/billing-retry-redesign/`; no pt-BR signal, so en-US; `feature-start` with no extension is skipped; ask whether to push, user says yes; create `feature/billing-retry-redesign` from `main` in `.worktrees/billing-retry-redesign`; write `pending.md`, `progress.md` and `AGENTS.md` there; `check` prints `ok`; commit and push; offer the design.
 
-**Next slice.** User: "I merged the PR for slice 1". Actions: confirm it is merged, pull the Feature worktree, `slice-merged`; slice 002 is next: `slice-start`, `feature/billing-retry-redesign_002` from the Feature branch in its own worktree, load `tlc-spec-lean`, build, close the slice, open its PR to the Feature branch and wait.
+**Next slice.** User: "I merged the PR for slice 1". Actions: confirm it is merged, pull the Feature worktree, `slice-merged`; slice 002 is next: `slice-start`, `feature/billing-retry-redesign_002` from the Feature branch in its own worktree, load `tlc-spec-lean`, build, judge pass and fixes, close the slice, open its PR to the Feature branch and wait.
 
 **Add with ambiguity.** User: "add a pending item: drop the legacy webhook". Context shows work in both `docs/features/billing-retry-redesign/` and `docs/features/tests-suite/`, and the request names neither. Actions: stop and ask which Feature. After the answer, `next` gives `item=7`; append row 7 and section `## 7 — Drop the legacy webhook`; `check`.
 
@@ -361,7 +384,7 @@ First bring the Feature worktree up to date and look for waiting work: `git work
 
 **Feature already running.** User: "log that the retry cap is done" in a Feature with `pending.md` and `001-`/`002-` folders but no `progress.md`. Actions: create `progress.md` from the template with section `## Slice 002 — <slug>` and the mid-Feature origin line; append the `done` entry; tell the user the file starts today and earlier events are not recorded; `check`.
 
-**Task.** User: "fix the total that ignores the discount". No Feature is named and it needs no design, so it is a Task: `task-start`; `fix/discount-total` from `main` in a worktree; load `tlc-spec-lean`; one slice, so `slices-planned` and `slice-start`; write the failing test, fix, review; `slice-done`; PR to `main`, `pr-opened`; wait for the merge.
+**Task.** User: "fix the total that ignores the discount". No Feature is named and it needs no design, so it is a Task: `task-start`; `fix/discount-total` from `main` in a worktree; load `tlc-spec-lean`; one slice, so `slices-planned` and `slice-start`; write the failing test, fix, review; judge pass, fix its findings; `slice-done`; PR to `main`, `pr-opened`; wait for the merge.
 
 **Existing language wins.** User, writing in English: "add an item to cap retries at 5" in a Feature whose `pending.md` header is `# | Item | Estado | …`. Actions: write the row and section in pt-BR (`Aberto`, `Registrado em 2026-10-14.`); never translate the file.
 
