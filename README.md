@@ -41,7 +41,7 @@ One command bootstraps everything:
 
 - symlinks `AGENTS.global.md` to Claude Code's global instructions (`~/.claude/CLAUDE.md`);
 - installs every skill in `config/skills.json` by source (own skills via symlink; Tech Leads Club / Matt Pocock via `npx`), applies any `extended/` overrides, and installs any `personal/` skills;
-- creates `config/vendors.json` and links third-party skills and `AGENTS.global.md` into the other agent folders listed there (see [Other agent folders](#other-agent-folders-configvendorsjson));
+- creates `config/vendors.json` and links skills and `AGENTS.global.md` into the other agent folders listed there (see [Other agent folders](#other-agent-folders-configvendorsjson));
 - syncs `config/hooks.json` into `settings.json` (see [Hooks](#5-hooks)).
 
 Existing files are never overwritten. To reverse what `setup` did, run `fs-harness destroy`. Add `--dry-run` to any command to preview it; [docs/cli.md](docs/cli.md) is the full command reference.
@@ -74,13 +74,19 @@ To customize without losing changes on the next `--force` run, edit `~/.claude/s
 
 ## Other agent folders (`config/vendors.json`)
 
-Skills are installed once under `~/.claude/skills`. To expose the third-party ones to other agents, list their folders in `config/vendors.json` — a machine-specific, gitignored file that `fs-harness setup` creates with `.claude` only:
+Skills are installed once under `~/.claude/skills`. To expose them to other agents, list their folders in `config/vendors.json` — a machine-specific, gitignored file that `fs-harness setup` creates with `.claude` only:
 
 ```json
-{ "vendors": [".claude", { "path": ".codex", "instructions": "AGENTS.md" }] }
+{
+  "vendors": [
+    ".claude",
+    { "path": ".codex", "instructions": "AGENTS.md" },
+    { "path": ".hermes", "instructions": "SOUL.md", "localSkills": true }
+  ]
+}
 ```
 
-An entry is a folder name under your home directory, or an absolute / `~/` path — or an object adding the file name that agent reads its global instructions from (default `CLAUDE.md`). `fs-harness link` (also run by `setup`) symlinks each Tech Leads Club / Matt Pocock skill into `<folder>/skills/` and `AGENTS.global.md` into the folder as its instruction file; `delete` and `destroy` remove those links. Own skills are never linked, and a real file or directory already at a destination is left untouched.
+An entry is a folder name under your home directory, or an absolute / `~/` path — or an object adding the file name that agent reads its global instructions from (default `CLAUDE.md`). `fs-harness link` (also run by `setup`) symlinks each Tech Leads Club / Matt Pocock skill into `<folder>/skills/` and `AGENTS.global.md` into the folder as its instruction file; `delete` and `destroy` remove those links. Own skills are linked only into entries with `"localSkills": true`, and a real file or directory already at a destination is left untouched.
 
 ## Skills
 

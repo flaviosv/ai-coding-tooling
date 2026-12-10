@@ -135,17 +135,18 @@ function unlinkIfSymlink(dest) {
   ok(`removed ${dest}`);
 }
 
-// Third-party skills are installed once under ~/.claude/skills and symlinked into every
+// Third-party skills (and, per entry, local ones) are installed once under ~/.claude/skills and symlinked into every
 // other vendor folder listed in config/vendors.json (machine-specific, gitignored), and
 // AGENTS.global.md is symlinked there as that folder's instruction file. An entry is a
 // folder name under the home directory, or an absolute / ~/ path — or
 // {"path": <that>, "instructions": "<file>.md"} when the agent reads another file name.
+// "localSkills": true links this repo's own skills into that folder too.
 function loadVendors() {
   if (!lexists(VENDORS_PATH)) return [];
   let data;
   try { data = JSON.parse(fs.readFileSync(VENDORS_PATH, 'utf8')); }
   catch (e) { throw new UserError(`Could not read config/vendors.json: ${e.message}`); }
-  const bad = () => new UserError('config/vendors.json must be {"vendors": ["<folder>" | {"path": "<folder>", "instructions": "<file>.md"}, ...]}.');
+  const bad = () => new UserError('config/vendors.json must be {"vendors": ["<folder>" | {"path": "<folder>", "instructions": "<file>.md", "localSkills": true}, ...]}.');
   if (!Array.isArray(data.vendors)) throw bad();
   const primary = path.dirname(SKILLS_DIR);
   const seen = new Set();
@@ -155,16 +156,16 @@ function loadVendors() {
     if (!spec || typeof spec.path !== 'string' || !spec.path.trim()) throw bad();
     const instructions = spec.instructions ?? DEFAULT_INSTRUCTIONS_FILE;
     if (typeof instructions !== 'string' || !INSTRUCTIONS_FILE_RE.test(instructions)) throw bad();
+    const localSkills = spec.localSkills ?? false;
+    if (typeof localSkills !== 'boolean') throw bad();
     const p = expandHome(spec.path.trim());
     const root = path.isAbsolute(p) ? p : path.join(os.homedir(), p);
     if (root === primary || seen.has(root)) continue;
     seen.add(root);
-    vendors.push({ root, instructions });
+    vendors.push({ root, instructions, localSkills });
   }
   return vendors;
 }
-
-const loadVendorRoots = () => loadVendors().map((v) => v.root);
 
 function ensureVendorsFile() {
   if (lexists(VENDORS_PATH)) { skip('config/vendors.json already exists'); return; }
@@ -173,8 +174,9 @@ function ensureVendorsFile() {
   ok('created config/vendors.json');
 }
 
-function isThirdParty(skill) {
-  return (skill.source === 'tech-leads-club' || skill.source === 'matt-pocock')
+function isLinkedInto(skill, { localSkills }) {
+  const thirdParty = skill.source === 'tech-leads-club' || skill.source === 'matt-pocock';
+  return (thirdParty || (localSkills && skill.source === 'local'))
     && (skill.installScope || 'global') === 'global';
 }
 
@@ -183,15 +185,16 @@ function pointsTo(dest, target) {
 }
 
 function linkVendors(skills) {
-  const roots = loadVendorRoots();
-  if (!roots.length) { skip('no extra vendors in config/vendors.json'); return; }
-  for (const root of roots) {
+  const vendors = loadVendors();
+  if (!vendors.length) { skip('no extra vendors in config/vendors.json'); return; }
+  for (const vendor of vendors) {
+    const { root } = vendor;
     if (!isDir(root)) { warn(`${root} does not exist — skipping`); continue; }
     const dir = path.join(root, 'skills');
     ensureDir(dir);
     let linked = 0;
     let present = 0;
-    for (const skill of skills.filter(isThirdParty)) {
+    for (const skill of skills.filter((s) => isLinkedInto(s, vendor))) {
       const target = skillDest(skill);
       const dest = path.join(dir, skill.name);
       if (!lexists(target)) { warn(`${skill.name}: not installed, nothing to link into ${dir}`); continue; }
@@ -226,9 +229,8 @@ function unlinkInstructions() {
 }
 
 function unlinkVendors(skill) {
-  if (!isThirdParty(skill)) return;
   const target = skillDest(skill);
-  for (const root of loadVendorRoots()) {
+  for (const { root } of loadVendors().filter((v) => isLinkedInto(skill, v))) {
     const dest = path.join(root, 'skills', skill.name);
     if (!pointsTo(dest, target)) continue;
     if (DRY) { log(`${c.dim}[dry-run]${c.reset} rm ${dest}`); continue; }
@@ -462,7 +464,7 @@ function cmdUpdate(names, all) {
 
 function cmdLink() {
   const { skills } = loadJson('config/skills.json');
-  log(`${c.bold}Linking third-party skills and instructions into config/vendors.json folders${c.reset}`);
+  log(`${c.bold}Linking skills and instructions into config/vendors.json folders${c.reset}`);
   linkVendors(skills);
   linkInstructions();
 }
@@ -629,13 +631,14 @@ function cmdDoctor() {
   }
 
   log(`\n${c.bold}Vendors${c.reset}`);
-  for (const { root, instructions } of loadVendors()) {
+  for (const vendor of loadVendors()) {
+    const { root, instructions } = vendor;
     if (!isDir(root)) { fail(`vendor ${root}: folder missing — create it or remove it from config/vendors.json`); failures++; continue; }
     const instrDest = path.join(root, instructions);
     if (pointsTo(instrDest, instructionsSource())) ok(`vendor ${root}: ${instructions} linked`);
     else if (lexists(instrDest) && !isSymlink(instrDest)) warn(`vendor ${root}: ${instructions} is a real file — left as is`);
     else { fail(`vendor ${root}: ${instructions} not linked — run \`fs-harness link\``); failures++; }
-    for (const skill of skills.filter(isThirdParty)) {
+    for (const skill of skills.filter((s) => isLinkedInto(s, vendor))) {
       const dest = path.join(root, 'skills', skill.name);
       if (pointsTo(dest, skillDest(skill))) ok(`vendor ${root}: ${skill.name} linked`);
       else if (lexists(dest) && !isSymlink(dest)) warn(`vendor ${root}: ${skill.name} is a real dir — left as is`);
@@ -846,7 +849,7 @@ ${c.bold}Commands:${c.reset}
                                   Pass a comma- or space-separated list, or --all for every vendor skill.
   override <skill>               Scaffold extended/<skill>/ and apply the overlay
   unoverride <skill>             Undo override (unlink overlay, unmark extended, delete extended/<skill>/)
-  link                           Symlink third-party skills and AGENTS.global.md into the extra folders in config/vendors.json
+  link                           Symlink skills and AGENTS.global.md into the extra folders in config/vendors.json
   list                           Show each skill's source and install state
   doctor                         Health check: cross-references, symlinks, skill installs
   statusline [--force]           Install the Claude Code status line script
