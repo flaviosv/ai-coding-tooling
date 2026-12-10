@@ -141,12 +141,13 @@ function unlinkIfSymlink(dest) {
 // folder name under the home directory, or an absolute / ~/ path — or
 // {"path": <that>, "instructions": "<file>.md"} when the agent reads another file name.
 // "localSkills": true links this repo's own skills into that folder too.
+// "preamble": "<file>" links a generated file instead: that file followed by AGENTS.global.md.
 function loadVendors() {
   if (!lexists(VENDORS_PATH)) return [];
   let data;
   try { data = JSON.parse(fs.readFileSync(VENDORS_PATH, 'utf8')); }
   catch (e) { throw new UserError(`Could not read config/vendors.json: ${e.message}`); }
-  const bad = () => new UserError('config/vendors.json must be {"vendors": ["<folder>" | {"path": "<folder>", "instructions": "<file>.md", "localSkills": true}, ...]}.');
+  const bad = () => new UserError('config/vendors.json must be {"vendors": ["<folder>" | {"path": "<folder>", "instructions": "<file>.md", "localSkills": true, "preamble": "<file>"}, ...]}.');
   if (!Array.isArray(data.vendors)) throw bad();
   const primary = path.dirname(SKILLS_DIR);
   const seen = new Set();
@@ -158,11 +159,14 @@ function loadVendors() {
     if (typeof instructions !== 'string' || !INSTRUCTIONS_FILE_RE.test(instructions)) throw bad();
     const localSkills = spec.localSkills ?? false;
     if (typeof localSkills !== 'boolean') throw bad();
+    const { preamble } = spec;
+    if (preamble !== undefined && typeof preamble !== 'string') throw bad();
+    if (preamble !== undefined && !lexists(path.resolve(ROOT, preamble))) throw new UserError(`config/vendors.json: preamble ${preamble} not found.`);
     const p = expandHome(spec.path.trim());
     const root = path.isAbsolute(p) ? p : path.join(os.homedir(), p);
     if (root === primary || seen.has(root)) continue;
     seen.add(root);
-    vendors.push({ root, instructions, localSkills });
+    vendors.push({ root, instructions, localSkills, preamble });
   }
   return vendors;
 }
@@ -205,23 +209,48 @@ function linkVendors(skills) {
   }
 }
 
-function instructionsSource() {
-  return path.join(ROOT, 'AGENTS.global.md');
+function instructionsSource({ root, instructions, preamble }) {
+  if (preamble === undefined) return path.join(ROOT, 'AGENTS.global.md');
+  return path.join(ROOT, '.generated', path.basename(root).replace(/^\./, ''), instructions);
+}
+
+function combinedInstructions({ preamble }) {
+  return [preamble, 'AGENTS.global.md']
+    .map((file) => fs.readFileSync(path.resolve(ROOT, file), 'utf8').trim())
+    .join('\n\n') + '\n';
+}
+
+function isCombinedStale(vendor) {
+  if (vendor.preamble === undefined) return false;
+  const file = instructionsSource(vendor);
+  return !lexists(file) || fs.readFileSync(file, 'utf8') !== combinedInstructions(vendor);
+}
+
+function writeCombined(vendor) {
+  if (!isCombinedStale(vendor)) return;
+  const file = instructionsSource(vendor);
+  if (DRY) { log(`${c.dim}[dry-run]${c.reset} write ${file}`); return; }
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, combinedInstructions(vendor));
+  ok(`generated ${file}`);
 }
 
 function linkInstructions() {
-  for (const { root, instructions } of loadVendors()) {
+  for (const vendor of loadVendors()) {
+    const { root, instructions } = vendor;
     if (!isDir(root)) continue;
+    writeCombined(vendor);
+    const source = instructionsSource(vendor);
     const dest = path.join(root, instructions);
-    if (pointsTo(dest, instructionsSource())) continue;
-    if (relinkOverlay(instructionsSource(), dest) !== 'blocked') ok(`linked ${dest}`);
+    if (pointsTo(dest, source)) continue;
+    if (relinkOverlay(source, dest) !== 'blocked') ok(`linked ${dest}`);
   }
 }
 
 function unlinkInstructions() {
-  for (const { root, instructions } of loadVendors()) {
-    const dest = path.join(root, instructions);
-    if (!pointsTo(dest, instructionsSource())) continue;
+  for (const vendor of loadVendors()) {
+    const dest = path.join(vendor.root, vendor.instructions);
+    if (!pointsTo(dest, instructionsSource(vendor))) continue;
     if (DRY) { log(`${c.dim}[dry-run]${c.reset} rm ${dest}`); continue; }
     fs.unlinkSync(dest);
     ok(`removed ${dest}`);
@@ -635,7 +664,10 @@ function cmdDoctor() {
     const { root, instructions } = vendor;
     if (!isDir(root)) { fail(`vendor ${root}: folder missing — create it or remove it from config/vendors.json`); failures++; continue; }
     const instrDest = path.join(root, instructions);
-    if (pointsTo(instrDest, instructionsSource())) ok(`vendor ${root}: ${instructions} linked`);
+    if (pointsTo(instrDest, instructionsSource(vendor))) {
+      if (isCombinedStale(vendor)) { fail(`vendor ${root}: ${instructions} is out of date — run \`fs-harness link\``); failures++; }
+      else ok(`vendor ${root}: ${instructions} linked`);
+    }
     else if (lexists(instrDest) && !isSymlink(instrDest)) warn(`vendor ${root}: ${instructions} is a real file — left as is`);
     else { fail(`vendor ${root}: ${instructions} not linked — run \`fs-harness link\``); failures++; }
     for (const skill of skills.filter((s) => isLinkedInto(s, vendor))) {

@@ -81,12 +81,14 @@ Skills are installed once under `~/.claude/skills`. To expose them to other agen
   "vendors": [
     ".claude",
     { "path": ".codex", "instructions": "AGENTS.md" },
-    { "path": ".hermes", "instructions": "SOUL.md", "localSkills": true }
+    { "path": ".hermes", "instructions": "SOUL.md", "localSkills": true, "preamble": "SOUL.hermes.md" }
   ]
 }
 ```
 
 An entry is a folder name under your home directory, or an absolute / `~/` path — or an object adding the file name that agent reads its global instructions from (default `CLAUDE.md`). `fs-harness link` (also run by `setup`) symlinks each Tech Leads Club / Matt Pocock skill into `<folder>/skills/` and `AGENTS.global.md` into the folder as its instruction file; `delete` and `destroy` remove those links. Own skills are linked only into entries with `"localSkills": true`, and a real file or directory already at a destination is left untouched.
+
+An agent that needs its own text ahead of the shared directives takes a `preamble` file: `link` joins it with `AGENTS.global.md` into a file under `.generated/` and links that instead. Rerun `link` after editing either one.
 
 ## Skills
 

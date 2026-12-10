@@ -16,6 +16,7 @@ config/vendors.json
 !skills
 !skills/**
 !AGENTS.global.md
+!SOUL.hermes.md
 !README.md
 !LICENSE.md
 !package.json

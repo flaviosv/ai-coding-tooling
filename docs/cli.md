@@ -52,7 +52,11 @@ mutating command with `--dry-run` first.
 
 ## Gotchas
 
-- `config/vendors.json` is machine-specific and gitignored: `{"vendors": [".claude", {"path": ".codex", "instructions": "AGENTS.md"}]}`. An entry is a folder under the home directory, or an absolute / `~/` path, or an object with `path` and `instructions` (the file name that agent reads; default `CLAUDE.md`), plus an optional `localSkills: true`; `.claude` is the install location and is never linked into. Third-party skills (Tech Leads Club, Matt Pocock) are linked into `<folder>/skills/<name>`, and this repo's own skills too when the entry sets `localSkills`; a real directory already there is left untouched. Edit the file, then run `fs-harness link`.
+- `config/vendors.json` is machine-specific and gitignored: `{"vendors": [".claude", {"path": ".codex", "instructions": "AGENTS.md"}]}`. An entry is a folder under the home directory, or an absolute / `~/` path, or an object with `path` and `instructions` (the file name that agent reads; default `CLAUDE.md`), plus optional `localSkills: true` and `preamble`; `.claude` is the install location and is never linked into. Third-party skills (Tech Leads Club, Matt Pocock) are linked into `<folder>/skills/<name>`, and this repo's own skills too when the entry sets `localSkills`; a real directory already there is left untouched. Edit the file, then run `fs-harness link`.
+- A vendor entry with `preamble` (a file path, relative to the repo root) gets its instruction file
+  generated into `.generated/`: the preamble followed by `AGENTS.global.md`. It does not track edits —
+  run `fs-harness link` after changing either source (`doctor` reports it as out of date), and never
+  edit the installed file, which the next `link` overwrites. `SOUL.hermes.md` is Hermes' preamble.
 - Don't hand-edit `config/skills.json` — `add`/`delete`/`override`/`unoverride` keep it in sync automatically.
 - A vendor skill is read-only — customize it via `override` instead of editing it directly, and
   re-run `override <skill>` after `update <skill>` to re-attach the overlay to the new version.
