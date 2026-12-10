@@ -1,6 +1,6 @@
 # Pending — {{TOPIC}}
 
-Items to keep track of in this Feature. An increments table (progress of each increment), an items table for what is not done yet, and a Done table for what is finished or out of scope; every item has a section below with the same number, where the full text lives.
+Items to keep track of in this Feature. A slices table (progress of each slice), an items table for what is not done yet, and a Done table for what is finished or out of scope; every item has a section below with the same number, where the full text lives.
 
 - `#` is the section number. It never changes and is never reused: "item N" and "§N" always mean section N.
 - A new item goes at the end of the table with the next free number.
@@ -12,7 +12,7 @@ Item columns. Each cell holds only what its column says:
 - **Item:** short title, identical to the section title.
 - **Status:** one value from the table below, nothing else.
 - **Depends on:** item numbers only (`3` or `3, 5`); `—` when none. Anything else that blocks the item goes in its section.
-- **Increment:** the increment number only (`002`); `—` when none.
+- **Slice:** the slice number only (`002`); `—` when none.
 - **Details:** a short summary of what needs to be done, up to 200 characters; the rest goes in the section.
 
 | Status | When to use |
@@ -27,28 +27,28 @@ Item columns. Each cell holds only what its column says:
 | Declined | decided not to do |
 | Rejected | out of the current scope, left for another time; its row moved to the Done table |
 
-Increment status:
+Slice status:
 
 | Status | When to use |
 |---|---|
-| Open | folder opened, nothing done yet |
+| Open | listed, nothing done yet |
 | In Progress | anything done in it: a discovery, a plan, any work |
-| Done | closed: all its items closed and its work committed |
+| Done | closed: all its items closed, its work committed and its PR open |
 
-## Increments
+## Slices
 
-| Increment Number | Title | Status |
+| Slice Number | Title | Status |
 |---|---|---|
 
 ## Items
 
-| # | Item | Status | Depends on | Increment | Details |
+| # | Item | Status | Depends on | Slice | Details |
 |---|---|---|---|---|---|
 | 1 | Feature design: {{TOPIC}} | Open | — | — | {{SUMMARY}} |
 
 ## Done Items
 
-| # | Item | Status | Depends on | Increment | Details |
+| # | Item | Status | Depends on | Slice | Details |
 |---|---|---|---|---|---|
 
 ## 1 — Feature design: {{TOPIC}}

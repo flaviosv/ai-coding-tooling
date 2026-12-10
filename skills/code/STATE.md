@@ -281,3 +281,31 @@
 - **Trade-off**: Tasks stop when that skill is not installed. Every small change pays for its sub-agent review. Where a Task ends and a Feature begins is model judgment.
 - **Date**: 2026-12-10
 - **Status**: active
+
+### AD-041
+- **Decision**: One unit of delivery, the **slice**, replaces "increment"/"IC" in the skill and templates. `pending.py` writes the new headers and still accepts the old ones; `IC <x>` still resolves. Slices are listed in the table when the design is approved (`Open`, folder created when opened). Supersedes the IC naming kept in AD-038.
+- **Reason**: The user pointed out IC and slice were the same thing and asked to rename every reference.
+- **Trade-off**: Existing Features keep mixed old and new words until their files are next edited.
+- **Date**: 2026-12-10
+- **Status**: active
+
+### AD-042
+- **Decision**: A Feature has one `design.md`, written with `tlc-discover` and organised by slice; only a complex slice has a `plan.md` (one slice per plan). `tlc-spec-lean` carries each slice. A Task's slices are its plan's `### S<n>`, or the whole change when there is no plan. A slice no longer has its own `design.md`.
+- **Reason**: The user's answer: one design doc per Feature, then a plan per complex slice, implemented separately.
+- **Trade-off**: The skill now depends on `tlc-discover` as well as `tlc-spec-lean`. tlc's review runs per slice in a Feature, and once on the Task branch in a Task.
+- **Date**: 2026-12-10
+- **Status**: active
+
+### AD-043
+- **Decision**: A worktree stays until its PR is merged, so review changes and Feature file edits made while it waits stay on that branch; a Task's plan and review, and an untracked `.specs/STATE.md`, live in the original checkout. Three branch levels: default, Feature/Task, slice (`<parent>_NNN`). Slice PRs target the parent branch, the user merges every PR, and the next slice is cut only after that merge, never stacked. One final PR goes to the default branch. A single-slice work has only that PR. Feature files are committed to the Feature branch. Supersedes the increment branch and base rules of earlier entries.
+- **Reason**: The user's flow: slice PRs into the feature branch, waiting for their evaluation, then one PR to main.
+- **Trade-off**: Work stops at each slice until the PR is merged. Feature files are not on the default branch until the final PR. This also removes the two earlier gaps (uncommitted Feature files, reused slice numbers).
+- **Date**: 2026-12-10
+- **Status**: active
+
+### AD-044
+- **Decision**: Events follow the slice: `slices-planned`, `slice-start`, `slice-closing`, `slice-done`, `slice-merged` replace `ic-open`, `ic-closing`, `ic-close`; `pr-opened` means only the PR to the default branch; `feature-close` and `task-close` fire on its merge.
+- **Reason**: An extension must tell a slice waiting for evaluation from the whole work waiting for it.
+- **Trade-off**: Merge detection relies on the user saying so or on the check at resume.
+- **Date**: 2026-12-10
+- **Status**: active

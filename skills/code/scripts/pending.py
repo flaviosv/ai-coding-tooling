@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Validate a code skill pending.md (increments table, items table, Done table, and the progress.md beside it) and compute the next free numbers.
+"""Validate a code skill pending.md (slices table, items table, Done table, and the progress.md beside it) and compute the next free numbers.
 
 Tables are found by their "## " heading: the first items-header table is the items table, the one under the Done heading is the Done table, and any other items-header table is a side table (e.g. "Future Features").
 
 Usage:
   pending.py check <pending.md>   exit 0 when consistent, 1 with one line per violation
-  pending.py next  <pending.md>   prints "item=<N> increment=<NNN>"
+  pending.py next  <pending.md>   prints "item=<N> slice=<NNN>"
+
+The headers used before the rename ("Increment") are still accepted, so older files stay valid.
 """
 import re
 import sys
@@ -13,27 +15,29 @@ from pathlib import Path
 
 LANGS = {
     "en-US": {
-        "header": ["#", "Item", "Status", "Depends on", "Increment", "Details"],
-        "reserved": ["Increments", "Items", "Done Items"],
+        "header": ["#", "Item", "Status", "Depends on", "Slice", "Details"],
+        "reserved": ["Slices", "Increments", "Items", "Done Items"],
         "done_heading": "Done Items",
-        "inc_header": ["Increment Number", "Title", "Status"],
+        "inc_header": ["Slice Number", "Title", "Status"],
         "inc_statuses": ["Open", "In Progress", "Done"],
         "open": ["Open", "Researching", "Researched", "Planning", "Planned", "Implementing"],
         "moved": ["Done", "Rejected"],
         "closed": {"Done": "done", "Declined": "declined", "Rejected": "rejected"},
-        "progress_heading": "Increment",
+        "progress_heading": "Slice",
+        "legacy_progress_heading": "Increment",
         "progress_types": ["decision", "done", "change", "customization", "addition"],
     },
     "pt-BR": {
-        "header": ["#", "Item", "Estado", "Depende de", "Incremento", "Detalhe"],
-        "reserved": ["Incrementos", "Itens", "Itens Feitos"],
+        "header": ["#", "Item", "Estado", "Depende de", "Slice", "Detalhe"],
+        "reserved": ["Slices", "Incrementos", "Itens", "Itens Feitos"],
         "done_heading": "Itens Feitos",
-        "inc_header": ["Número do Incremento", "Título", "Estado"],
+        "inc_header": ["Número do Slice", "Título", "Estado"],
         "inc_statuses": ["Aberto", "Em Andamento", "Feito"],
         "open": ["Aberto", "Em Pesquisa", "Pesquisado", "Em Planejamento", "Planejado", "Desenvolvimento"],
         "moved": ["Feito", "Rejeitado"],
         "closed": {"Feito": "feito", "Recusado": "recusado", "Rejeitado": "rejeitado"},
-        "progress_heading": "Incremento",
+        "progress_heading": "Slice",
+        "legacy_progress_heading": "Incremento",
         "progress_types": ["decisão", "feito", "mudança", "customização", "adição"],
     },
 }
@@ -41,8 +45,9 @@ DETAILS_MAX = 200
 ENTRY_MAX = 200
 PROGRESS_FILE = "progress.md"
 NONE = "—"
+LEGACY_CELLS = {"Increment": "Slice", "Increment Number": "Slice Number", "Incremento": "Slice", "Número do Incremento": "Número do Slice"}
 SECTION = re.compile(r"^## (\d+) — (.+?)(?: \(([^()]+)\))?\s*$")
-INCREMENT_DIR = re.compile(r"^(\d{3})-[a-z0-9]+(?:-[a-z0-9]+)*$")
+SLICE_DIR = re.compile(r"^(\d{3})-[a-z0-9]+(?:-[a-z0-9]+)*$")
 PROGRESS_SECTION = re.compile(r"^## (\S+) (\d{3}) — (.+?)\s*$")
 PROGRESS_ENTRY = re.compile(r"^- (\d{4}-\d{2}-\d{2}) · (\S+) · (.+)$")
 
@@ -69,7 +74,7 @@ def parse(path):
             heading = line[3:].strip()
         if not line.startswith("|"):
             continue
-        row = cells(line)
+        row = [LEGACY_CELLS.get(c, c) for c in cells(line)]
         for lang, spec in LANGS.items():
             if row == spec["header"]:
                 kind = "items" if not tables else "done" if heading == spec["done_heading"] else "side"
@@ -110,10 +115,10 @@ def side_table_errors(tables, spec):
     return errors
 
 
-def increments(root):
+def slice_folders(root):
     found = {}
     for d in root.iterdir():
-        m = INCREMENT_DIR.match(d.name)
+        m = SLICE_DIR.match(d.name)
         if d.is_dir() and m:
             found.setdefault(m.group(1), []).append(d.name)
     return found
@@ -127,19 +132,19 @@ def check_progress(path, lang, incs):
     for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if line.startswith("## "):
             m = PROGRESS_SECTION.match(line)
-            if not m or m.group(1) != spec["progress_heading"]:
+            if not m or m.group(1) not in (spec["progress_heading"], spec["legacy_progress_heading"]):
                 errors.append(f"{PROGRESS_FILE} line {n}: section must be '## {spec['progress_heading']} NNN — <slug>'")
                 current = None
                 continue
             code, slug = m.group(2), m.group(3)
             current = code
             if code in seen:
-                errors.append(f"{PROGRESS_FILE} line {n}: more than one section for increment {code}")
+                errors.append(f"{PROGRESS_FILE} line {n}: more than one section for slice {code}")
             elif seen and code < seen[-1]:
-                errors.append(f"{PROGRESS_FILE} line {n}: sections must be in ascending increment order")
+                errors.append(f"{PROGRESS_FILE} line {n}: sections must be in ascending slice order")
             seen.append(code)
             if code not in incs:
-                errors.append(f"{PROGRESS_FILE} line {n}: increment {code} has no folder '{code}-<slug>/' next to pending.md")
+                errors.append(f"{PROGRESS_FILE} line {n}: slice {code} has no folder '{code}-<slug>/' next to pending.md")
             elif f"{code}-{slug}" not in incs[code]:
                 errors.append(f"{PROGRESS_FILE} line {n}: slug '{slug}' differs from folder '{incs[code][0]}'")
         elif current and line.strip():
@@ -153,15 +158,16 @@ def check_progress(path, lang, incs):
     return errors
 
 
-def check_increments(inc_tables, inc_rows, lang, incs, rows):
+def check_slices(inc_tables, inc_rows, lang, incs, rows):
     spec = LANGS[lang]
     if not inc_tables:
-        return [f"no increments table; add '| {' | '.join(spec['inc_header'])} |' above the items table, one row per increment folder"]
+        return [f"no slices table; add '| {' | '.join(spec['inc_header'])} |' above the items table, one row per slice"]
     if len(inc_tables) != 1:
-        return [f"expected exactly one increments table, found {len(inc_tables)}"]
+        return [f"expected exactly one slices table, found {len(inc_tables)}"]
     if inc_tables[0][1] != lang:
-        return [f"increments table is in {inc_tables[0][1]} but the items table is in {lang}"]
-    open_status, *working = spec["open"]
+        return [f"slices table is in {inc_tables[0][1]} but the items table is in {lang}"]
+    _, *working = spec["open"]
+    working.remove(spec["open"][2])
     closed = list(spec["closed"])
     statuses = spec["inc_statuses"]
     errors = []
@@ -169,19 +175,19 @@ def check_increments(inc_tables, inc_rows, lang, incs, rows):
     for line, row in inc_rows:
         where = f"line {line}"
         if len(row) != 3:
-            errors.append(f"{where}: expected 3 cells in the increments table, found {len(row)}")
+            errors.append(f"{where}: expected 3 cells in the slices table, found {len(row)}")
             continue
         code, title, status = row
         if not re.fullmatch(r"\d{3}", code):
-            errors.append(f"{where}: Increment Number must be 3 digits, found '{code}'")
+            errors.append(f"{where}: Slice Number must be 3 digits, found '{code}'")
             continue
-        where = f"line {line} (increment {code})"
+        where = f"line {line} (slice {code})"
         if code in seen:
-            errors.append(f"{where}: duplicate increment number")
+            errors.append(f"{where}: duplicate slice number")
         elif seen and code < seen[-1]:
-            errors.append(f"{where}: increments must be in ascending order")
+            errors.append(f"{where}: slices must be in ascending order")
         seen.append(code)
-        if code not in incs:
+        if code not in incs and status != statuses[0]:
             errors.append(f"{where}: no folder '{code}-<slug>/' next to pending.md")
         if not title:
             errors.append(f"{where}: Title is empty")
@@ -192,14 +198,14 @@ def check_increments(inc_tables, inc_rows, lang, incs, rows):
         if status == statuses[0]:
             for r in items:
                 if r[2] in working:
-                    errors.append(f"{where}: is {status} but item #{r[0]} is {r[2]}; set the increment to {statuses[1]}")
+                    errors.append(f"{where}: is {status} but item #{r[0]} is {r[2]}; set the slice to {statuses[1]}")
         elif status == statuses[2]:
             for r in items:
                 if r[2] not in closed:
-                    errors.append(f"{where}: is {status} but item #{r[0]} is {r[2]}; close the item or move it to another increment")
+                    errors.append(f"{where}: is {status} but item #{r[0]} is {r[2]}; close the item or move it to another slice")
     for code in sorted(incs):
         if code not in seen:
-            errors.append(f"increment {code} has a folder but no row in the increments table")
+            errors.append(f"slice {code} has a folder but no row in the slices table")
     return errors
 
 
@@ -214,12 +220,13 @@ def check(path):
     errors += side_table_errors(tables, spec)
     suffix_of = spec["closed"]
     statuses = spec["open"] + list(suffix_of)
-    incs = increments(path.parent)
+    incs = slice_folders(path.parent)
     for code, names in incs.items():
         if len(names) > 1:
-            errors.append(f"increment {code} has more than one folder: {', '.join(sorted(names))}")
+            errors.append(f"slice {code} has more than one folder: {', '.join(sorted(names))}")
     rows = [r for t in tables if t["kind"] != "side" for r in t["rows"]]
-    errors += check_increments(inc_tables, inc_rows, lang, incs, rows)
+    errors += check_slices(inc_tables, inc_rows, lang, incs, rows)
+    listed = {row[0] for _, row in inc_rows}
     all_rows = [r for t in tables for r in t["rows"]]
 
     numbers = []
@@ -257,9 +264,9 @@ def check(path):
                 errors.append(f"{where}: Depends on must be item numbers ('3' or '3, 5') or '{NONE}', found '{depends}'")
         if inc != NONE:
             if not re.fullmatch(r"\d{3}", inc):
-                errors.append(f"{where}: Increment must be a 3-digit number or '{NONE}', found '{inc}'")
-            elif inc not in incs:
-                errors.append(f"{where}: Increment {inc} has no folder '{inc}-<slug>/' next to pending.md")
+                errors.append(f"{where}: Slice must be a 3-digit number or '{NONE}', found '{inc}'")
+            elif inc not in incs and inc not in listed:
+                errors.append(f"{where}: Slice {inc} has no row in the slices table")
         if not details:
             errors.append(f"{where}: Details is empty")
         elif len(details) > DETAILS_MAX:
@@ -298,11 +305,12 @@ def check(path):
 
 
 def next_numbers(path):
-    tables, sections, _, _ = parse(path)
+    tables, sections, _, inc_rows = parse(path)
     used = {int(r[0]) for t in tables for _, r in t["rows"] if r and r[0].isdigit()} | set(sections)
-    incs = increments(path.parent)
+    incs = slice_folders(path.parent)
     item = max(used, default=0) + 1
-    inc = max((int(c) for c in incs), default=0) + 1
+    listed = {row[0] for _, row in inc_rows if re.fullmatch(r"\d{3}", row[0])}
+    inc = max((int(c) for c in set(incs) | listed), default=0) + 1
     return item, f"{inc:03d}"
 
 
@@ -316,7 +324,7 @@ def main(argv):
         return 2
     if argv[1] == "next":
         item, inc = next_numbers(path)
-        print(f"item={item} increment={inc}")
+        print(f"item={item} slice={inc}")
         return 0
     errors = check(path)
     for e in errors:

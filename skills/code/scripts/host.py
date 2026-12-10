@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Print the git host of the current repository's remotes, to choose how an increment's PR is opened.
+"""Print the git host of the current repository's remotes, to choose how a PR is opened.
 
 Usage:
   host.py    prints "github", "ado" or "other" (exit 0); ssh aliases are resolved with `ssh -G`

@@ -1,8 +1,8 @@
 # Progress — {{TOPIC}}
 
-What has been done in this Feature, increment by increment. A summary, not a transcript: one line for each decision, task done, change, customization or addition that a later reader needs to understand where the work stands.
+What has been done in this Feature, slice by slice. A summary, not a transcript: one line for each decision, task done, change, customization or addition that a later reader needs to understand where the work stands.
 
-- Entry: `- YYYY-MM-DD · <type> · <text>`, appended at the end of the section of the increment it belongs to.
+- Entry: `- YYYY-MM-DD · <type> · <text>`, appended at the end of the section of the slice it belongs to.
 - Types: `decision`, `done`, `change`, `customization`, `addition`.
 - Text: up to 200 characters; point to the file or the item (`item 4`) instead of repeating it.
 

@@ -1,6 +1,6 @@
 # Pendências — {{TOPIC}}
 
-Itens para não esquecer nesta feature. Uma tabela de incrementos (andamento de cada incremento), uma tabela de itens para o que ainda não está feito e uma tabela de feitos para o que está concluído ou fora do escopo; cada item tem, abaixo, uma seção com o mesmo número, onde fica o texto completo.
+Itens para não esquecer nesta feature. Uma tabela de slices (andamento de cada slice), uma tabela de itens para o que ainda não está feito e uma tabela de feitos para o que está concluído ou fora do escopo; cada item tem, abaixo, uma seção com o mesmo número, onde fica o texto completo.
 
 - O `#` é o número da seção. Ele nunca muda e nunca é reaproveitado: "item N" e "§N" são sempre a seção N.
 - Item novo entra no fim da tabela, com o próximo número livre.
@@ -12,7 +12,7 @@ As colunas dos itens. Cada célula guarda só o que a coluna diz:
 - **Item:** título curto, igual ao título da seção.
 - **Estado:** só um valor da tabela de estados abaixo.
 - **Depende de:** só números de item (`3` ou `3, 5`); `—` quando nada. Qualquer outra coisa que trave o item fica na seção.
-- **Incremento:** só o número do incremento (`002`); `—` quando nenhum.
+- **Slice:** só o número do slice (`002`); `—` quando nenhum.
 - **Detalhe:** resumo curto do que precisa ser feito, até 200 caracteres; o resto fica na seção.
 
 | Estado | Quando usar |
@@ -27,28 +27,28 @@ As colunas dos itens. Cada célula guarda só o que a coluna diz:
 | Recusado | decidido não fazer |
 | Rejeitado | fora do escopo atual, fica para outro momento; a linha vai para a tabela de feitos |
 
-Estado do incremento:
+Estado do slice:
 
 | Estado | Quando usar |
 |---|---|
-| Aberto | pasta aberta, nada feito ainda |
+| Aberto | listado, nada feito ainda |
 | Em Andamento | qualquer coisa feita nele: uma discovery, um plan, qualquer trabalho |
-| Feito | fechado: todos os itens dele fechados e o trabalho commitado |
+| Feito | fechado: todos os itens dele fechados, o trabalho commitado e o PR aberto |
 
-## Incrementos
+## Slices
 
-| Número do Incremento | Título | Estado |
+| Número do Slice | Título | Estado |
 |---|---|---|
 
 ## Itens
 
-| # | Item | Estado | Depende de | Incremento | Detalhe |
+| # | Item | Estado | Depende de | Slice | Detalhe |
 |---|---|---|---|---|---|
 | 1 | Design da feature: {{TOPIC}} | Aberto | — | — | {{SUMMARY}} |
 
 ## Itens Feitos
 
-| # | Item | Estado | Depende de | Incremento | Detalhe |
+| # | Item | Estado | Depende de | Slice | Detalhe |
 |---|---|---|---|---|---|
 
 ## 1 — Design da feature: {{TOPIC}}
