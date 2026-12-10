@@ -1,14 +1,14 @@
-# AGENTS.md — Pesquisa: {{TOPIC}}
+# AGENTS.md — Feature: {{TOPIC}}
 
-Esta pasta guarda uma pesquisa, tocada em incrementos pequenos e numerados. Carregue a skill `increment-flow` antes de mexer no `pending.md` ou numa pasta de incremento: ela tem os procedimentos, e o `scripts/pending.py check` dela precisa passar depois de toda edição do `pending.md`.
+Esta pasta guarda uma feature, tocada em incrementos pequenos e numerados. Carregue a skill `code` antes de mexer no `pending.md` ou numa pasta de incremento: ela tem os procedimentos, e o `scripts/pending.py check` dela precisa passar depois de toda edição do `pending.md`.
 
 ## Mapa
 
 | Caminho | O que é | Leia quando |
 |---|---|---|
-| `design.md` | O design da pesquisa: problema, decisões e entregas do tema inteiro, aprovado pelo usuário | Antes de abrir qualquer incremento |
+| `design.md` | O design da feature: problema, decisões e entregas do tema inteiro, aprovado pelo usuário | Antes de abrir qualquer incremento |
 | `NNN-<slug>/` | Um incremento e tudo o que ele produz; o `plan.md` dele e, quando houver, um `design.md` próprio | Ao trabalhar nesse incremento |
-| `pending.md` | Estado de cada incremento, e todos os itens desta pesquisa com o estado de cada um e o incremento que o trabalha | Antes de escolher o que fazer a seguir |
+| `pending.md` | Estado de cada incremento, e todos os itens desta feature com o estado de cada um e o incremento que o trabalha | Antes de escolher o que fazer a seguir |
 | `progress.md` | Resumo do que cada incremento decidiu, fez e mudou até agora | Ao retomar o trabalho, ou antes de mexer num incremento que você não começou |
 
 ## Regras

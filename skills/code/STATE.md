@@ -238,7 +238,7 @@
 - **Reason**: User's request: work at a high-level research design the user can validate, with increments carrying its deliverables, and keep the flow independent of any one planning skill.
 - **Trade-off**: `pending.py` is unchanged: it does not check that `design.md` exists or is approved, nor that an increment has a `plan.md`; those rules live in the prose. Methods that write elsewhere (`.design/`, `.specs/`) need their output moved by hand.
 - **Date**: 2026-11-27
-- **Status**: active
+- **Status**: active, except for Tasks (see AD-040)
 
 ### AD-035
 - **Decision**: The research branch is recorded in the research's `AGENTS.md` (`Branch:`), set at start from the extension or the branch checked out; the PR target is read from it and never derived from the increment branch name. The increment branch is the name the extension supplies at `ic-open`, else `<research-branch>_ic<NNN>`. Refines AD-025.
@@ -259,4 +259,25 @@
 - **Reason**: User's request: before an increment closes, work such as keeping the wiki documentation current must be required, and the core must stay agnostic about what that work is.
 - **Trade-off**: An extension can now hold a close indefinitely; the skill trusts it to report pending only for work the user can finish. Without an extension the event is a no-op, as every other.
 - **Date**: 2026-12-01
+- **Status**: active
+
+### AD-038
+- **Decision**: The skill is renamed from `increment-flow` to `code` (3.0.0). The unit under `docs/` is called a Feature instead of a research, new ones live in `docs/features/<slug>/`, and its increments keep the name IC. A folder under `docs/research/` is still a Feature, worked where it is. The event `research-start` is now `feature-start`.
+- **Reason**: User's request: one skill named `code` for new features, small adjustments and bugs, with Feature and IC as the terms a tracker can mirror.
+- **Trade-off**: An extension that declares itself an increment-flow extension, or has a `research-start` section, is silently no longer found or run until its owner updates it. No migration of existing folders. `code` is a generic name, so triggering rests on the description.
+- **Date**: 2026-12-10
+- **Status**: active
+
+### AD-039
+- **Decision**: Events `feature-created`, `feature-close`, `task-start` and `task-close` were added, with a Close a Feature procedure; `pr-opened` also fires for Tasks, and the context passed includes any outside reference the user gave. An extension's description may limit where it applies, and one whose condition does not hold does not count.
+- **Reason**: A tracker needs the moment a Feature's files exist (`feature-start` fires before any file) and the moment it ends, which the flow did not have. The applicability rule lets a global tracker extension coexist with a repository's own extension without a question on every use.
+- **Trade-off**: A Feature closes only when the user says so. Applicability is judged by the model from the description, not by a registry.
+- **Date**: 2026-12-10
+- **Status**: active
+
+### AD-040
+- **Decision**: A **Task** (bug or small adjustment that fits one PR) has no Feature folder: own branch and worktree, work carried by the `tlc-spec-lean` skill, a reproducing test first for bugs, a PR to the branch checked out (recorded in `git config branch.<branch>.codeBase`), no stored documents. Repository delivery rules, such as committing straight to a branch, win. Supersedes AD-034's independence from named planning skills for Tasks only; Features stay method-agnostic.
+- **Reason**: User's request: small work needs a good harness without the Feature ceremony. `tlc-spec-lean` sizes itself (under about three files with no one-way door: no plan, still an independent review), and the user approved naming it.
+- **Trade-off**: Tasks stop when that skill is not installed. Every small change pays for its sub-agent review. Where a Task ends and a Feature begins is model judgment.
+- **Date**: 2026-12-10
 - **Status**: active

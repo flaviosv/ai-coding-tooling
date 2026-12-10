@@ -22,7 +22,7 @@ Every skill in `skills/` or `extended/` keeps its own `STATE.md` — a per-skill
 
 # Skills
 
-- **A skill may ship its own scripts** under `skills/<name>/scripts/` (e.g. `increment-flow/scripts/pending.py`). Reach for one when a step is genuinely mechanical — a fixed transformation, or an API delivery sequence with no per-call judgment — and especially when a prose rule governing that step has demonstrably failed to hold across real runs. A script is the right fix there precisely because it removes the step from model judgment instead of warning about it again. Keep judgment in the `.md`; keep determinism in the script.
+- **A skill may ship its own scripts** under `skills/<name>/scripts/` (e.g. `code/scripts/pending.py`). Reach for one when a step is genuinely mechanical — a fixed transformation, or an API delivery sequence with no per-call judgment — and especially when a prose rule governing that step has demonstrably failed to hold across real runs. A script is the right fix there precisely because it removes the step from model judgment instead of warning about it again. Keep judgment in the `.md`; keep determinism in the script.
 - **Hooks:** if a probabilistic instruction in a skill or any `.md` file could become a hook, stop and tell the user.
 - **README skill tables:** whenever a skill is added or removed — `fs-harness add`/`delete`, or a skill created, merged, renamed, or deleted under `skills/` — update the matching source table in `README.md`'s "Skills" section in the same change.
 

@@ -92,8 +92,9 @@ Maintained here and installed globally via `fs-harness setup` / `fs-harness add`
 
 | Skill | Description |
 |---|---|
+| **code** | Delivers code work in two sizes. A Feature runs as small numbered ICs under `docs/features/<name>/` around one user-approved `design.md`, with a `plan.md` per IC, `pending.md` (validated by its bundled `pending.py`) and `progress.md`. A Task (bug or small adjustment) needs no folder and is carried by `tlc-spec-lean`. Every IC and Task works on its own branch in an exclusive git worktree and ends in an unassigned PR (GitHub or Azure DevOps), never a direct push. Fires lifecycle events to an installed extension skill; with none, everything stays in `.md`. en-US and pt-BR templates. |
 | **disk-evaluate** | Reports reclaimable disk space on this Mac (Docker/local Kubernetes, Homebrew, dev and system caches, `node_modules`, user temp-directory leaks, agent worktrees, large files) with the exact command to free each one. Read-only — never deletes anything — and only runs when invoked explicitly via `/disk-evaluate`. |
-| **increment-flow** | Runs a heavy feature or research as small numbered increments under `docs/research/<topic>/`, around one user-approved `design.md`: a `plan.md` per increment, `pending.md` (validated by its bundled `pending.py`) for the work items, and `progress.md` as the summary an agent reads to resume. Each increment works on its own branch in an exclusive git worktree and closes with an unassigned PR to the research branch (GitHub or Azure DevOps), never a direct push. Fires lifecycle events to an installed extension skill that connects the flow to a board or wiki; with none, everything stays in `.md`. en-US and pt-BR templates. |
+| **linear** | Linear extension for `code`: a Feature is an issue, each IC a sub-issue, a Task an issue, with `design.md` and `plan.md` as documents; issues move to In Progress, In Review and, on merge, Done. Acts only in repositories with a `Linear: <team> / <project>` line or when Linear is named. Needs the Linear connector. |
 
 ### Personal Skills (`personal/`)
 

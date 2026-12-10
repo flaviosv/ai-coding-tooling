@@ -1,6 +1,11 @@
 {
   "skills": [
     {
+      "name": "code",
+      "source": "local",
+      "scope": "built"
+    },
+    {
       "name": "codenavi",
       "source": "tech-leads-club",
       "scope": "tech-leads-club"
@@ -31,14 +36,14 @@
       "scope": "tech-leads-club"
     },
     {
-      "name": "increment-flow",
-      "source": "local",
-      "scope": "built"
-    },
-    {
       "name": "jira-assistant",
       "source": "tech-leads-club",
       "scope": "tech-leads-club"
+    },
+    {
+      "name": "linear",
+      "source": "local",
+      "scope": "built"
     },
     {
       "name": "mermaid-studio",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate an increment-flow pending.md (increments table, items table, Done table, and the progress.md beside it) and compute the next free numbers.
+"""Validate a code skill pending.md (increments table, items table, Done table, and the progress.md beside it) and compute the next free numbers.
 
 Tables are found by their "## " heading: the first items-header table is the items table, the one under the Done heading is the Done table, and any other items-header table is a side table (e.g. "Future Features").
 

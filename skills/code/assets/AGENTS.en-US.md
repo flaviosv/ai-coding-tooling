@@ -1,14 +1,14 @@
-# AGENTS.md — Research: {{TOPIC}}
+# AGENTS.md — Feature: {{TOPIC}}
 
-This folder holds one research, worked in small numbered increments. Load the `increment-flow` skill before changing `pending.md` or any increment folder: it holds the procedures, and its `scripts/pending.py check` must pass after every edit to `pending.md`.
+This folder holds one Feature, worked in small numbered increments. Load the `code` skill before changing `pending.md` or any increment folder: it holds the procedures, and its `scripts/pending.py check` must pass after every edit to `pending.md`.
 
 ## Map
 
 | Path | What it is | Read it when |
 |---|---|---|
-| `design.md` | The research design: problem, decisions and deliverables for the whole topic, approved by the user | Before opening any increment |
+| `design.md` | The Feature design: problem, decisions and deliverables for the whole topic, approved by the user | Before opening any increment |
 | `NNN-<slug>/` | One increment and everything it produces; its `plan.md` and, when it has one, its own `design.md` | Working on that increment |
-| `pending.md` | Status of every increment, and every item of this research with its status and the increment that works it | Before choosing what to do next |
+| `pending.md` | Status of every increment, and every item of this Feature with its status and the increment that works it | Before choosing what to do next |
 | `progress.md` | Summary of what each increment has decided, done and changed so far | Resuming work, or before touching an increment you did not start |
 
 ## Rules
