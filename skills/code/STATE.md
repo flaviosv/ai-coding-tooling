@@ -323,3 +323,10 @@
 - **Trade-off**: A merged slice leaves no branch to inspect; its PR is the record. On a host without PRs a squash-merged branch is kept, since the merge cannot be proven.
 - **Date**: 2026-12-10
 - **Status**: active
+
+### AD-047
+- **Decision**: For a Feature, every method file stays in `docs/features/<slug>/`: `design.md` at the root, `plan.md`, `review.md` and `captures/` in the slice folder. The methods' default paths are translated wherever they appear, sub-agent prompts included. Task files and `.specs/STATE.md` stay outside. A document cites captures relative to itself, a design's drawings go in a root `captures/`, and Task paths are handed over absolute (the last three from a fresh sub-agent's dry run).
+- **Reason**: The user restated that all Feature docs live there. The old rule named only `design.md` and `plan.md`, while `tlc-spec-lean` hardcodes `.specs/features/<feature>/` in its reviewer prompts and for captures, which would also be lost with a worktree.
+- **Trade-off**: A prose override of two vendor skills: a new default path in them has to be added here.
+- **Date**: 2026-12-10
+- **Status**: active

@@ -4,7 +4,7 @@ description: 'Runs code work through one delivery flow: a Feature (own branch fr
 license: CC-BY-4.0
 metadata:
   author: flaviostudart@gmail.com
-  version: 4.2.0
+  version: 4.2.1
 ---
 
 # Code
@@ -41,7 +41,7 @@ Slice folders are `NNN-<slug>`: three digits, then a short ASCII kebab-case slug
 
 - **The Feature has one `design.md`, at its root,** written with the `tlc-discover` skill (load it with the Skill tool; not installed: say so and stop). It is organised by vertical slice, and those slices are what the slices table lists.
 - **A complex slice has its own `plan.md`, in its folder,** written with the `tlc-spec-lean` skill; a simple one has none. A slice plan holds that one slice: when planning finds a second outcome (another `### S<n>`), add each extra one as a new slice of the Feature before presenting the plan. If that happens to a single slice being worked on the Feature branch, then before any code move it to its own branch: `git stash -u` in the Feature worktree, create `<parent-branch>_001` in its worktree, `git stash pop` there.
-- **Names and places are fixed:** exactly `design.md` and `plan.md`, directly in the Feature or slice folder. Never `.design/`, `.specs/` or another name (a Task's plan: see Tasks). Whatever skill writes them, hand it the path; if it wrote elsewhere, move the file to its place and say so.
+- **Everything the methods write for a Feature stays inside `docs/features/<slug>/`:** `design.md` at its root; `plan.md`, `review.md` and `captures/` in the slice folder, under exactly those names; a drawing the design links goes in a `captures/` at the root. A document cites its captures as `captures/<file>`, relative to itself. `tlc-discover` names `.design/<name>.md` and `tlc-spec-lean` names `.specs/features/<feature>/`: for a Feature, read the first as the Feature's `design.md` and the second as the slice folder, wherever they appear, including the commands, templates and sub-agent prompts you take from them; replace the path before running or sending. A file that landed elsewhere is moved to its place, and say so. The only exceptions are a Task's files (see Tasks) and `.specs/STATE.md`, the repository's decision log (see Branches and worktrees).
 - **First line, status:** `Status: Draft` while it is being written; `Status: Approved on YYYY-MM-DD` (pt-BR `Estado: Rascunho` / `Estado: Aprovado em YYYY-MM-DD`). It turns approved only after the user explicitly approves that document in the conversation; a method's own confirmation does not count. Then log a `decision` line when a slice is in play, and fire the approval event (see Extensions). An approved design is followed by List the slices.
 - **A change to an approved document** keeps it approved unless it changes scope or a decision; then ask for approval again. Every saved change to `design.md` fires `design-updated`, and to a slice's `plan.md` fires `plan-updated`.
 
@@ -265,7 +265,7 @@ Three levels: the default branch, the Feature (or Task) branch cut from it, and 
 - **Slice branch:** the name supplied at `slice-start`, else `<parent-branch>_<NNN>`. The PR target of a Feature slice is always the `Branch:` line, never derived from the name. An extension that must supply a name and cannot (its tracker failed): stop and ask; never fall back silently.
 - **Worktree path:** always `<repo-root>/.worktrees/<name>`, where `<name>` is the branch name without its type prefix (the first segment up to `/`) and with every remaining `/` replaced by `-` (`feature/billing_003` → `.worktrees/billing_003`); `<repo-root>` is the original checkout's top level (`git rev-parse --show-toplevel` outside any worktree). Never create it anywhere else. Before the first `git worktree add` make sure the folder is ignored: if `git check-ignore -q .worktrees` fails, append `.worktrees/` to `$(git rev-parse --git-common-dir)/info/exclude`.
 - **Create:** `git fetch origin <base>`, then `git worktree add -b <branch> <worktree-path> origin/<base>` (the local base when there is no remote). Push a Feature or Task branch right away (`git push -u origin <branch>`): slice PRs need it. Uncommitted changes of the original checkout do not follow: when the work needs them, stop and ask.
-- **Exclusive:** a worktree holds one branch and serves that work alone; nothing of it is done in the original checkout. Every edit, command, test and commit, whoever or whatever skill or subagent does it, runs with the worktree as its working directory, so hand it the path.
+- **Exclusive:** a worktree holds one branch and serves that work alone; nothing of it is done in the original checkout, apart from the files these rules keep there. Every edit, command, test and commit, whoever or whatever skill or subagent does it, runs with the worktree as its working directory, so hand it the path.
 - **Method files:** removing a worktree deletes what git ignores in it, so `tlc-spec-lean`'s files that must last never live only there. Its decision log `.specs/STATE.md`: when the repository tracks it, commit it with the work; otherwise read and write it in the original checkout, with `.specs/` appended to `$(git rev-parse --git-common-dir)/info/exclude`. Hand the method that path.
 - **Local Feature:** one kept out of git is absent from the worktrees and stays at its path in the original checkout, the only place it is edited.
 - **Lifetime:** a worktree stays until its PR is merged. Then remove it: `git -C <worktree-path> status --short` is empty and its `HEAD` is the merged PR's head (`gh pr view <branch> --json headRefOid`, or `lastMergeSourceCommit` in `az repos pr show`; on a host without PRs, nothing is unpushed); `git worktree remove <worktree-path>`, never with `--force`, then `git worktree prune`. A worktree that will not come out is not forced: say what blocks it.
@@ -310,7 +310,7 @@ Trigger: the last slice's PR is merged, or the only slice, built on the Feature 
 
 A **Task** is a bug fix or small change that needs no design. It has no Feature folder, `pending.md` or `progress.md`: its PRs are its record. Work that needs a design is a Feature: say so and ask. A request that names a Feature, a slice or one of their items is that Feature's work, not a Task.
 
-A Task's `plan.md` and `review.md` live in the original checkout, at `.specs/features/<task-slug>/`, never committed (append that folder to `$(git rev-parse --git-common-dir)/info/exclude`): they must outlive every worktree. Hand the method those paths.
+A Task's `plan.md`, `review.md` and `captures/` live in the original checkout, at `.specs/features/<task-slug>/`, never committed (append that folder to `$(git rev-parse --git-common-dir)/info/exclude`): they must outlive every worktree. Hand the method and its sub-agents those paths as absolute: from a worktree a relative one points at the wrong place.
 
 1. Fire `task-start` (see Extensions); the extension may supply the Task branch name.
 2. The Task branch is the supplied name, else `fix/<slug>` for a bug and `feature/<slug>` otherwise, created from the default branch in its own worktree (see Branches and worktrees). Record the base: `git config branch.<branch>.codeBase <default-branch>`.
