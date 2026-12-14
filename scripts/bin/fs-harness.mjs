@@ -320,6 +320,12 @@ function applyOverlay(skill) {
 // Vendor install / update (hardcoded, arg arrays)
 // ---------------------------------------------------------------------------
 
+function tlcInstallArgs(name, installScope) {
+  const args = ['@tech-leads-club/agent-skills', 'install', '--skill', name, '--agent', NPX_AGENT_ID];
+  if (installScope !== 'local') args.push('--global');
+  return args;
+}
+
 // `skills update` only tracks installs recorded in a skills-lock file, which global
 // installs never get, so a Matt Pocock update re-runs the install (it overwrites in place).
 function mattPocockInstallArgs(name, installScope) {
@@ -351,9 +357,7 @@ function installSkill(skill, { force = false } = {}) {
     }
     case 'tech-leads-club': {
       if (installScope === 'local') ensureDir(path.dirname(dest));
-      const args = ['@tech-leads-club/agent-skills', 'install', '--skill', name, '--agent', NPX_AGENT_ID];
-      if (installScope !== 'local') args.push('--global');
-      return runNpx(args, `installed ${name} (Tech Leads Club)`);
+      return runNpx(tlcInstallArgs(name, installScope), `installed ${name} (Tech Leads Club)`);
     }
     case 'matt-pocock': {
       if (installScope === 'local') ensureDir(path.dirname(dest));
@@ -370,10 +374,11 @@ function updateSkill(skill) {
   const installScope = skill.installScope || 'global';
   switch (skill.source) {
     case 'tech-leads-club': {
-      // The vendor `update` subcommand has no scope flag; it auto-detects agent
-      // configs from cwd. For global skills, run outside the repo so it never
-      // materializes a project-local copy from this repo's .claude/ config.
-      const args = ['@tech-leads-club/agent-skills', 'update', '--skill', name];
+      // The vendor `update` only rewrites skills recorded in its lock file, and reports
+      // "up to date" for the rest once its cache is fresh, so re-run the install forced.
+      // For global skills, run outside the repo so it never materializes a project-local
+      // copy from this repo's .claude/ config.
+      const args = [...tlcInstallArgs(name, installScope), '--force'];
       const cwd = installScope === 'local' ? undefined : os.homedir();
       return runNpx(args, `updated ${name} (Tech Leads Club)`, { cwd });
     }
